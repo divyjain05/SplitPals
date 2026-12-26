@@ -18,27 +18,28 @@ to be **fast on a free tier** by fixing the four things that made PayPals slow.
 
 PayPals was slow for four concrete reasons. This stack removes each one:
 
-| PayPals problem | Root cause | Fixed by |
-|---|---|---|
-| Login every time | Token saved but never used to skip login | Supabase Auth cookie sessions + route middleware |
-| Login/updates slow after idle | Render free spins down 15 min → ~1 min cold start | Vercel serverless (sub-second cold start, no 15-min sleep) |
-| Every query slow | Backend in Oregon, DB in Mumbai → ~220ms per query, twice per request | Vercel `bom1` + Supabase Mumbai, **co-located (~1ms)** |
-| Double entry on double-click | Button stayed clickable during the slow request | DB unique constraint + idempotency + disabled submit |
+| PayPals problem               | Root cause                                                            | Fixed by                                                   |
+| ----------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Login every time              | Token saved but never used to skip login                              | Supabase Auth cookie sessions + route middleware           |
+| Login/updates slow after idle | Render free spins down 15 min → ~1 min cold start                     | Vercel serverless (sub-second cold start, no 15-min sleep) |
+| Every query slow              | Backend in Oregon, DB in Mumbai → ~220ms per query, twice per request | Vercel `bom1` + Supabase Mumbai, **co-located (~1ms)**     |
+| Double entry on double-click  | Button stayed clickable during the slow request                       | DB unique constraint + idempotency + disabled submit       |
 
 ## Recommended free-tier stack
 
-| Layer | Choice | Region / Free limit | Why |
-|---|---|---|---|
-| UI + API | **Next.js (App Router) on Vercel** | Function region `bom1` (Mumbai) | One app, no separate sleeping server, no CORS, sub-second cold starts |
+| Layer                      | Choice                               | Region / Free limit                | Why                                                                                                    |
+| -------------------------- | ------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| UI + API                   | **Next.js (App Router) on Vercel**   | Function region `bom1` (Mumbai)    | One app, no separate sleeping server, no CORS, sub-second cold starts                                  |
 | DB + Auth + access control | **Supabase** (Postgres + Auth + RLS) | `ap-south-1` (Mumbai); 0.5 GB free | Co-located with Vercel = ~1ms queries; auth + row security come free (matches the invite/account flow) |
-| Invite emails | **Resend** | 3,000/mo, 100/day free | Reliable custom emails for "view group" / "create account" |
-| Keep-alive | **Vercel Cron** (or cron-job.org) | free | Pings a health route so the free Supabase project doesn't pause after 7 days idle |
+| Invite emails              | **Resend**                           | 3,000/mo, 100/day free             | Reliable custom emails for "view group" / "create account"                                             |
+| Keep-alive                 | **Vercel Cron** (or cron-job.org)    | free                               | Pings a health route so the free Supabase project doesn't pause after 7 days idle                      |
 
 **Co-location rule:** Vercel function region `bom1` **and** Supabase `ap-south-1` must both be Mumbai. That keeps the per-query hop at ~1ms — the single biggest PayPals fix.
 
 **Alternative:** prefer Neon over Supabase? Neon wakes instantly (no 7-day pause) but has **no Mumbai** region — nearest is Singapore, so set Vercel to `sin1` and Neon to Singapore to co-locate there. You'd then build auth yourself with Auth.js. Supabase is the lazier choice because auth + access control are built in.
 
 **Caveats to know up front:**
+
 - Vercel Hobby is **non-commercial only** — fine while this is personal; needs Pro if you monetize.
 - Supabase free pauses a project after ~7 days of no activity — the keep-alive cron (step 18) handles it.
 
@@ -58,7 +59,7 @@ A member's **status is derived, not stored**: `linked_profile_id` set → active
 
 ## The 21-step build process
 
-*(The permanent People directory added step 7; everything after shifted by one.)*
+_(The permanent People directory added step 7; everything after shifted by one.)_
 
 1. **Scaffold.** `create-next-app` in this repo — TypeScript, App Router, Tailwind. Nothing else yet.
 2. **Create the Supabase project in Mumbai** (`ap-south-1`). Set the Vercel project's Function Region to `bom1`. (Verify later with the `x-vercel-id` response header.)
@@ -67,9 +68,9 @@ A member's **status is derived, not stored**: `linked_profile_id` set → active
 5. **Row Level Security policies.** A user reads only their own contacts and the groups they're a member of; writes allowed only for the admin or members with `can_edit`. RLS is the safety net under the app checks.
 6. **Auth pages + middleware.** Login / signup via the Supabase client (cookie sessions). Next.js middleware redirects logged-out users to login and logged-in users away from it. → fixes "login every time".
 7. **People directory ("All Members").** A page that lists everyone you've saved (your `contacts`) and lets you add/edit a person: name + optional email. This is the permanent record — enter a person once here, reuse them in any group.
-8. **Create Group (admin).** Pick people from your directory *or* type new ones inline; anyone typed inline is saved to `contacts` automatically for next time. The creator becomes `admin`, and each pick becomes a `group_members` row referencing the contact.
+8. **Create Group (admin).** Pick people from your directory _or_ type new ones inline; anyone typed inline is saved to `contacts` automatically for next time. The creator becomes `admin`, and each pick becomes a `group_members` row referencing the contact.
 9. **Resolve each member's contact** server-side: email matches an existing profile → set `linked_profile_id`; email with no account → keep for invite + generate `signup_token`; no email → ghost. (Status is derived from this, never stored.)
-10. **Email on every group add (Resend).** Whenever a person *with an email* is added to a group — including a brand-new group for someone already in your directory — send: existing account → "You were added to <group> — view it"; no account yet → "Create an account to join <group>" with the token link. Fires per group-add, not just the first time they're entered. Make each send idempotent.
+10. **Email on every group add (Resend).** Whenever a person _with an email_ is added to a group — including a brand-new group for someone already in your directory — send: existing account → "You were added to <group> — view it"; no account yet → "Create an account to join <group>" with the token link. Fires per group-add, not just the first time they're entered. Make each send idempotent.
 11. **Account creation from invite.** On signup with an invited email (or via `signup_token`), set the contact's `linked_profile_id` and attach all their pending group memberships.
 12. **Group detail page.** Current members, expenses, computed balances, and the **activity log pinned at the bottom**.
 13. **Permission model.** Admin-only toggle `members_can_edit`. One server helper `assertCanEdit(groupId, userId)` guards every mutation; RLS enforces the same server-side.
