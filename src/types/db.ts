@@ -10,3 +10,11 @@ export type Contact = {
   linked_profile_id: string | null;
   created_at: string;
 };
+
+export type Group = {
+  id: string;
+  name: string;
+  admin_id: string;
+  members_can_edit: boolean;
+  created_at: string;
+};

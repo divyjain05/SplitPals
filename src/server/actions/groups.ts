@@ -1,0 +1,150 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { resolveContact } from "@/server/db/contacts";
+
+export type CreateGroupInput = {
+  name: string;
+  memberContactIds: string[];
+  newMembers: { name: string; email: string }[];
+};
+
+export type CreateGroupResult = { ok?: boolean; error?: string; groupId?: string };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export async function createGroup(input: CreateGroupInput): Promise<CreateGroupResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "You are not signed in." };
+
+  const name = input.name?.trim();
+  if (!name) return { error: "Group name is required." };
+
+  // 1. Keep only picked contacts that the user actually owns (don't trust the
+  //    client — a POST could reference someone else's contact).
+  const picked = Array.from(new Set(input.memberContactIds ?? []));
+  const memberContactIds: string[] = [];
+  if (picked.length) {
+    const { data: owned } = await supabase
+      .from("contacts")
+      .select("id")
+      .eq("owner_id", user.id)
+      .in("id", picked);
+    for (const row of (owned ?? []) as { id: string }[]) memberContactIds.push(row.id);
+  }
+
+  // 2. Resolve newly typed members to contacts (reuse by email, else create).
+  for (const raw of input.newMembers ?? []) {
+    const mName = raw.name?.trim();
+    const mEmail = raw.email?.trim().toLowerCase() || null;
+    if (!mName) continue; // blank row
+    if (mEmail && !EMAIL_RE.test(mEmail)) return { error: `Invalid email for "${mName}".` };
+
+    let contactId: string | null = null;
+    if (mEmail) {
+      const { data: existing } = await supabase
+        .from("contacts")
+        .select("id")
+        .eq("owner_id", user.id)
+        .eq("email", mEmail)
+        .maybeSingle();
+      contactId = (existing as { id: string } | null)?.id ?? null;
+    }
+    if (!contactId) {
+      // Generate the id ourselves instead of .select()-ing it back: `.insert().select()`
+      // makes Postgres run the SELECT policy against the not-yet-visible new row, which
+      // fails with a misleading "new row violates row-level security policy" (42501).
+      const id = randomUUID();
+      const { error } = await supabase
+        .from("contacts")
+        .insert({ id, owner_id: user.id, name: mName, email: mEmail });
+      if (error) return { error: error.message };
+      contactId = id;
+    }
+    memberContactIds.push(contactId);
+  }
+
+  // 3. Create the group.
+  const groupId = randomUUID();
+  const { error: groupErr } = await supabase
+    .from("groups")
+    .insert({ id: groupId, name, admin_id: user.id });
+  if (groupErr) return { error: groupErr.message };
+
+  // 4. Admin joins as a member via their self-contact; the rest join as members.
+  const selfContactId = await getOrCreateSelfContact(supabase, user.id, user.email ?? "");
+  const rows = [
+    { group_id: groupId, contact_id: selfContactId, role: "admin", can_edit: true },
+    ...Array.from(new Set(memberContactIds))
+      .filter((id) => id !== selfContactId)
+      .map((id) => ({ group_id: groupId, contact_id: id, role: "member", can_edit: false })),
+  ];
+  const { error: memberErr } = await supabase.from("group_members").insert(rows);
+  if (memberErr) return { error: memberErr.message };
+
+  // 5. Resolve each member (step 9): link those whose email already has an
+  //    account. Best-effort — the group already exists; the self-contact is
+  //    already linked. Emails for "view" vs "invite" come in step 10.
+  await Promise.all(
+    [...new Set(memberContactIds)]
+      .filter((id) => id !== selfContactId)
+      .map((id) => resolveContact(supabase, id)),
+  );
+
+  revalidatePath("/");
+  return { ok: true, groupId };
+}
+
+// ponytail: steps 3+4 aren't one transaction — a failure after the group insert
+// leaves an empty group the admin can delete. Wrap in a Postgres RPC only if
+// partial creation becomes a real problem.
+
+async function getOrCreateSelfContact(
+  supabase: SupabaseClient,
+  userId: string,
+  email: string,
+): Promise<string> {
+  const { data: existing } = await supabase
+    .from("contacts")
+    .select("id")
+    .eq("owner_id", userId)
+    .eq("linked_profile_id", userId)
+    .maybeSingle();
+  if (existing) return (existing as { id: string }).id;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("name")
+    .eq("id", userId)
+    .single();
+
+  const id = randomUUID();
+  const { error } = await supabase.from("contacts").insert({
+    id,
+    owner_id: userId,
+    name: (profile as { name: string } | null)?.name ?? "You",
+    email: email || null,
+    linked_profile_id: userId,
+  });
+
+  if (error) {
+    // They already have a contact with their own email — reuse it as self.
+    if (error.code === "23505" && email) {
+      const { data: byEmail } = await supabase
+        .from("contacts")
+        .select("id")
+        .eq("owner_id", userId)
+        .eq("email", email)
+        .maybeSingle();
+      if (byEmail) return (byEmail as { id: string }).id;
+    }
+    throw new Error(error.message);
+  }
+  return id;
+}
