@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { sendGroupAddEmail } from "@/lib/email";
 import { resolveContact } from "@/server/db/contacts";
+import { logActivity } from "@/server/db/activity";
 
 export type CreateGroupInput = {
   name: string;
@@ -89,6 +90,15 @@ export async function createGroup(input: CreateGroupInput): Promise<CreateGroupR
   const { error: memberErr } = await supabase.from("group_members").insert(rows);
   if (memberErr) return { error: memberErr.message };
 
+  await logActivity(supabase, {
+    groupId,
+    actorProfileId: user.id,
+    action: "created",
+    entityType: "group",
+    entityId: groupId,
+    summary: `Created group "${name}"`,
+  });
+
   // 5. Resolve each member (step 9) then email them (step 10). Best-effort —
   //    the group already exists; the self-contact is already linked and skipped.
   const memberIds = [...new Set(memberContactIds)].filter((id) => id !== selfContactId);
@@ -153,6 +163,15 @@ export async function setMembersCanEdit(
     .eq("id", groupId);
   if (error) return { error: error.message };
 
+  await logActivity(supabase, {
+    groupId,
+    actorProfileId: user.id,
+    action: "updated",
+    entityType: "group",
+    entityId: groupId,
+    summary: `Members can ${value ? "now" : "no longer"} add expenses`,
+  });
+
   revalidatePath(`/group/${groupId}`);
   return { ok: true };
 }
@@ -172,11 +191,11 @@ export async function removeMember(
 
   const { data: gm } = await supabase
     .from("group_members")
-    .select("group_id, role")
+    .select("group_id, role, contact:contacts(name)")
     .eq("id", groupMemberId)
     .maybeSingle();
   if (!gm) return { error: "Member not found." };
-  const member = gm as { group_id: string; role: string };
+  const member = gm as unknown as { group_id: string; role: string; contact: { name: string } | null };
   if (member.role === "admin") return { error: "The group admin can't be removed." };
 
   const { data: group } = await supabase
@@ -196,6 +215,14 @@ export async function removeMember(
     }
     return { error: error.message };
   }
+
+  await logActivity(supabase, {
+    groupId: member.group_id,
+    actorProfileId: user.id,
+    action: "deleted",
+    entityType: "member",
+    summary: `Removed ${member.contact?.name ?? "a member"}`,
+  });
 
   revalidatePath(`/group/${member.group_id}`);
   return { ok: true };

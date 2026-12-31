@@ -42,12 +42,21 @@ export type ExpenseView = {
   expense_splits: { member_id: string; share_amount: string | number }[];
 };
 
+export type ActivityView = {
+  id: string;
+  action: string;
+  entity_type: string;
+  summary: string;
+  created_at: string;
+};
+
 // One group plus its members (with the contact behind each). Returns null when
 // the group doesn't exist or RLS hides it (not a member) — the page 404s then.
 export async function getGroupDetail(groupId: string): Promise<{
   group: Group;
   members: GroupMemberView[];
   expenses: ExpenseView[];
+  activity: ActivityView[];
   isAdmin: boolean;
   canEdit: boolean;
 } | null> {
@@ -75,6 +84,14 @@ export async function getGroupDetail(groupId: string): Promise<{
     .eq("group_id", groupId)
     .order("created_at", { ascending: false });
 
+  // ponytail: newest 50, no pagination — add it when a group's log outgrows one view.
+  const { data: activity } = await supabase
+    .from("activity_logs")
+    .select("id, action, entity_type, summary, created_at")
+    .eq("group_id", groupId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
   // Authorization comes from the same SECURITY DEFINER helpers RLS uses, keyed
   // off auth.uid() in the token — no fragile auth-server round-trip, no logic
   // duplicated in TS. The admin is always an editor (can_edit_group includes it).
@@ -87,6 +104,7 @@ export async function getGroupDetail(groupId: string): Promise<{
     group: group as Group,
     members: (members ?? []) as unknown as GroupMemberView[],
     expenses: (expenses ?? []) as unknown as ExpenseView[],
+    activity: (activity ?? []) as ActivityView[],
     isAdmin: !!isAdmin,
     canEdit: !!canEdit,
   };

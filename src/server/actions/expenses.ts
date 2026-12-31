@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { equalSplit } from "@/lib/split";
+import { logActivity } from "@/server/db/activity";
 
 export type AddExpenseInput = {
   groupId: string;
@@ -95,6 +96,15 @@ export async function addExpense(input: AddExpenseInput): Promise<ExpenseResult>
   const { error: splitErr } = await supabase.from("expense_splits").insert(splits);
   if (splitErr) return { error: splitErr.message };
 
+  await logActivity(supabase, {
+    groupId: input.groupId,
+    actorProfileId: user.id,
+    action: "created",
+    entityType: "expense",
+    entityId: expenseId,
+    summary: `Added "${description}" — ₹${amount.toFixed(2)}`,
+  });
+
   revalidatePath(`/group/${input.groupId}`);
   return { ok: true };
 }
@@ -111,17 +121,26 @@ export async function deleteExpense(expenseId: string): Promise<ExpenseResult> {
 
   const { data: exp } = await supabase
     .from("expenses")
-    .select("group_id")
+    .select("group_id, description")
     .eq("id", expenseId)
     .maybeSingle();
   if (!exp) return { error: "Expense not found." };
-  const groupId = (exp as { group_id: string }).group_id;
+  const { group_id: groupId, description } = exp as { group_id: string; description: string };
 
   const { data: editable } = await supabase.rpc("can_edit_group", { gid: groupId });
   if (!editable) return { error: "You don't have permission to delete expenses here." };
 
   const { error } = await supabase.from("expenses").delete().eq("id", expenseId);
   if (error) return { error: error.message };
+
+  await logActivity(supabase, {
+    groupId,
+    actorProfileId: user.id,
+    action: "deleted",
+    entityType: "expense",
+    entityId: expenseId,
+    summary: `Deleted "${description}"`,
+  });
 
   revalidatePath(`/group/${groupId}`);
   return { ok: true };
@@ -170,6 +189,15 @@ export async function updateExpense(input: UpdateExpenseInput): Promise<ExpenseR
   const splits = equalSplit(f.amount, f.splitIds).map((s) => ({ expense_id: input.expenseId, ...s }));
   const { error: insErr } = await supabase.from("expense_splits").insert(splits);
   if (insErr) return { error: insErr.message };
+
+  await logActivity(supabase, {
+    groupId,
+    actorProfileId: user.id,
+    action: "updated",
+    entityType: "expense",
+    entityId: input.expenseId,
+    summary: `Edited "${f.description}" — ₹${f.amount.toFixed(2)}`,
+  });
 
   revalidatePath(`/group/${groupId}`);
   return { ok: true };

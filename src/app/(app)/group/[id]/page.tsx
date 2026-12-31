@@ -18,7 +18,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const detail = await getGroupDetail(id);
   if (!detail) notFound();
-  const { group, members, expenses, isAdmin, canEdit } = detail;
+  const { group, members, expenses, activity, isAdmin, canEdit } = detail;
 
   // Only for cosmetic bits (the "(you)" marker, default payer). Authorization
   // no longer depends on this call succeeding — isAdmin/canEdit come from the DB.
@@ -135,9 +135,32 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         )}
       </section>
 
-      <p className="mt-8 text-sm text-gray-400">
-        Balances and the activity log arrive in the next steps.
-      </p>
+      <section className="mt-8">
+        <h2 className="mb-2 text-lg font-semibold">Activity</h2>
+        {activity.length === 0 ? (
+          <p className="text-gray-500">No activity yet.</p>
+        ) : (
+          <ul className="space-y-1">
+            {activity.map((a) => (
+              <li key={a.id} className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="text-gray-700">{a.summary}</span>
+                <time
+                  dateTime={a.created_at}
+                  className="shrink-0 text-xs text-gray-400"
+                  suppressHydrationWarning
+                >
+                  {new Date(a.created_at).toLocaleString("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </time>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <p className="mt-8 text-sm text-gray-400">Balances arrive in the next step.</p>
     </main>
   );
 }
