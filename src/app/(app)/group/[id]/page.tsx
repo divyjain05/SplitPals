@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getGroupDetail } from "@/server/db/groups";
 import { MembersCanEditToggle } from "@/features/groups/members-can-edit-toggle";
+import { AddExpenseForm } from "@/features/expenses/add-expense-form";
 
 function status(c: { email: string | null; linked_profile_id: string | null }) {
   if (c.linked_profile_id) return { label: "Active", cls: "bg-green-100 text-green-700" };
@@ -10,17 +11,25 @@ function status(c: { email: string | null; linked_profile_id: string | null }) {
   return { label: "Ghost", cls: "bg-gray-100 text-gray-600" };
 }
 
+// ponytail: single currency (INR) per flow.md; revisit if multi-currency lands.
+const money = (v: string | number) => "₹" + Number(v).toFixed(2);
+
 export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const detail = await getGroupDetail(id);
   if (!detail) notFound();
-  const { group, members } = detail;
+  const { group, members, expenses } = detail;
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   const isAdmin = !!user && group.admin_id === user.id;
+
+  const myMembership = members.find((m) => !!user && m.contact.linked_profile_id === user.id);
+  const canEdit = isAdmin || (!!myMembership && (myMembership.can_edit || group.members_can_edit));
+  const defaultPayerId = myMembership?.id ?? members[0]?.id ?? "";
+  const memberName = new Map(members.map((m) => [m.id, m.contact.name]));
 
   return (
     <main className="mx-auto max-w-2xl p-6">
@@ -75,8 +84,45 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         </section>
       ) : null}
 
+      <section className="mt-8">
+        <h2 className="mb-2 text-lg font-semibold">
+          Expenses <span className="text-sm font-normal text-gray-500">({expenses.length})</span>
+        </h2>
+
+        {canEdit ? (
+          <div className="mb-4">
+            <AddExpenseForm
+              groupId={group.id}
+              members={members.map((m) => ({ id: m.id, name: m.contact.name }))}
+              defaultPayerId={defaultPayerId}
+            />
+          </div>
+        ) : (
+          <p className="mb-4 text-sm text-gray-500">Only editors can add expenses in this group.</p>
+        )}
+
+        {expenses.length === 0 ? (
+          <p className="text-gray-500">No expenses yet.</p>
+        ) : (
+          <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+            {expenses.map((e) => (
+              <li key={e.id} className="p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-medium">{e.description}</span>
+                  <span className="font-semibold">{money(e.amount)}</span>
+                </div>
+                <div className="text-sm text-gray-500">
+                  {e.category} · paid by {memberName.get(e.paid_by_member_id) ?? "—"} · split among{" "}
+                  {e.expense_splits.length}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <p className="mt-8 text-sm text-gray-400">
-        Expenses, balances, and the activity log arrive in the next steps.
+        Balances and the activity log arrive in the next steps.
       </p>
     </main>
   );

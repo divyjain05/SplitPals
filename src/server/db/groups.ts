@@ -31,11 +31,22 @@ export type GroupMemberView = {
   };
 };
 
+// Postgres numeric comes back as a string over the wire; coerce with Number().
+export type ExpenseView = {
+  id: string;
+  description: string;
+  amount: string | number;
+  category: string;
+  created_at: string;
+  paid_by_member_id: string;
+  expense_splits: { member_id: string; share_amount: string | number }[];
+};
+
 // One group plus its members (with the contact behind each). Returns null when
 // the group doesn't exist or RLS hides it (not a member) — the page 404s then.
 export async function getGroupDetail(
   groupId: string,
-): Promise<{ group: Group; members: GroupMemberView[] } | null> {
+): Promise<{ group: Group; members: GroupMemberView[]; expenses: ExpenseView[] } | null> {
   const supabase = await createClient();
 
   const { data: group, error } = await supabase
@@ -52,8 +63,17 @@ export async function getGroupDetail(
     .eq("group_id", groupId)
     .order("created_at");
 
+  const { data: expenses } = await supabase
+    .from("expenses")
+    .select(
+      "id, description, amount, category, created_at, paid_by_member_id, expense_splits(member_id, share_amount)",
+    )
+    .eq("group_id", groupId)
+    .order("created_at", { ascending: false });
+
   return {
     group: group as Group,
     members: (members ?? []) as unknown as GroupMemberView[],
+    expenses: (expenses ?? []) as unknown as ExpenseView[],
   };
 }
