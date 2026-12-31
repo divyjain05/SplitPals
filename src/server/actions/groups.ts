@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { sendGroupAddEmail } from "@/lib/email";
 import { resolveContact } from "@/server/db/contacts";
 
 export type CreateGroupInput = {
@@ -88,13 +89,36 @@ export async function createGroup(input: CreateGroupInput): Promise<CreateGroupR
   const { error: memberErr } = await supabase.from("group_members").insert(rows);
   if (memberErr) return { error: memberErr.message };
 
-  // 5. Resolve each member (step 9): link those whose email already has an
-  //    account. Best-effort — the group already exists; the self-contact is
-  //    already linked. Emails for "view" vs "invite" come in step 10.
+  // 5. Resolve each member (step 9) then email them (step 10). Best-effort —
+  //    the group already exists; the self-contact is already linked and skipped.
+  const memberIds = [...new Set(memberContactIds)].filter((id) => id !== selfContactId);
+  await Promise.all(memberIds.map((id) => resolveContact(supabase, id)));
+
+  const { data: toNotify } = await supabase
+    .from("contacts")
+    .select("id, name, email, signup_token, linked_profile_id")
+    .in("id", memberIds.length ? memberIds : ["00000000-0000-0000-0000-000000000000"]);
   await Promise.all(
-    [...new Set(memberContactIds)]
-      .filter((id) => id !== selfContactId)
-      .map((id) => resolveContact(supabase, id)),
+    (
+      (toNotify ?? []) as {
+        id: string;
+        name: string;
+        email: string | null;
+        signup_token: string;
+        linked_profile_id: string | null;
+      }[]
+    )
+      .filter((c) => c.email)
+      .map((c) =>
+        sendGroupAddEmail({
+          to: c.email!,
+          name: c.name,
+          groupName: name,
+          groupId,
+          linked: !!c.linked_profile_id,
+          signupToken: c.signup_token,
+        }),
+      ),
   );
 
   revalidatePath("/");
