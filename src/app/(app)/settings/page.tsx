@@ -10,14 +10,28 @@ export default async function SettingsPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("name, email, currency")
+    .select("name, email, currency, country, timezone")
     .eq("id", user?.id ?? "")
     .maybeSingle();
 
-  const p = (profile ?? {}) as { name?: string; email?: string; currency?: string };
+  const p = (profile ?? {}) as {
+    name?: string;
+    email?: string;
+    currency?: string;
+    country?: string | null;
+    timezone?: string | null;
+  };
   const name = p.name ?? "";
   const email = p.email ?? user?.email ?? "";
   const currency = p.currency ?? "INR";
+  const country = p.country ?? "";
+  const timezone = p.timezone ?? "";
+
+  // Full IANA zone list from the runtime; fall back to a small set if unsupported.
+  const supported = (Intl as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf;
+  const timezones = supported
+    ? supported("timeZone")
+    : ["Asia/Kolkata", "UTC", "America/New_York", "Europe/London", "Asia/Dubai", "Asia/Singapore"];
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-8">
@@ -33,15 +47,13 @@ export default async function SettingsPage() {
             <p className="truncate text-sm text-muted">{email}</p>
           </div>
         </div>
-        <ProfileForm initialName={name} />
-      </section>
-
-      <section className="card mb-6 p-5">
-        <h2 className="mb-3 text-base font-semibold">Preferences</h2>
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted">Currency</span>
-          <span className="font-medium">{currency} (₹)</span>
-        </div>
+        <ProfileForm
+          initialName={name}
+          currency={currency}
+          country={country}
+          timezone={timezone}
+          timezones={timezones}
+        />
       </section>
 
       <form action={signOut}>

@@ -17,7 +17,19 @@ export async function updateProfile(_prev: ProfileState, formData: FormData): Pr
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { error: "Name can't be empty." };
 
-  const { error } = await supabase.from("profiles").update({ name }).eq("id", user.id);
+  const str = (k: string) => {
+    const v = String(formData.get(k) ?? "").trim();
+    return v || null;
+  };
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      name,
+      currency: str("currency") ?? "INR",
+      country: str("country"),
+      timezone: str("timezone"),
+    })
+    .eq("id", user.id);
   if (error) return { error: error.message };
 
   revalidatePath("/settings");

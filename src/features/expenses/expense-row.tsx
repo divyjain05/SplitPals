@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ExpenseForm } from "./expense-form";
 import { DangerAction } from "@/components/ui/danger-action";
 import { deleteExpense } from "@/server/actions/expenses";
+import { symbolFor } from "@/lib/currency";
 
 type Member = { id: string; name: string };
 type Expense = {
@@ -15,22 +16,23 @@ type Expense = {
   splitMemberIds: string[];
 };
 
-const money = (v: number) => "₹" + v.toFixed(2);
-
 export function ExpenseRow({
   groupId,
   members,
   canEdit,
+  currency,
   expense,
   payerName,
 }: {
   groupId: string;
   members: Member[];
   canEdit: boolean;
+  currency: string;
   expense: Expense;
   payerName: string;
 }) {
   const [editing, setEditing] = useState(false);
+  const money = (v: number) => symbolFor(currency) + v.toFixed(2);
 
   if (editing) {
     return (
@@ -39,6 +41,7 @@ export function ExpenseRow({
           groupId={groupId}
           members={members}
           defaultPayerId={expense.paidByMemberId}
+          currency={currency}
           expense={expense}
           onDone={() => setEditing(false)}
         />

@@ -50,16 +50,16 @@ const TABS = [
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/90 backdrop-blur">
-      <ul className="mx-auto flex max-w-md items-stretch">
+    <nav className="fixed bottom-5 left-1/2 z-30 -translate-x-1/2">
+      <ul className="flex items-center gap-1 rounded-full border border-line bg-surface/90 p-1.5 shadow-xl backdrop-blur-md">
         {TABS.map(({ href, label, icon: Icon, match }) => {
           const active = match(pathname);
           return (
-            <li key={href} className="flex-1">
+            <li key={href}>
               <Link
                 href={href}
-                className={`flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium transition ${
-                  active ? "text-primary-dark" : "text-muted hover:text-ink"
+                className={`flex flex-col items-center gap-0.5 rounded-full px-4 py-1.5 text-[11px] font-medium transition sm:px-5 ${
+                  active ? "bg-accent/40 text-primary-dark" : "text-muted hover:text-ink"
                 }`}
                 aria-current={active ? "page" : undefined}
               >

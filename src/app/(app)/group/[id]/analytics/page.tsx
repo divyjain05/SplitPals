@@ -1,17 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getGroupDetail } from "@/server/db/groups";
+import { getUserCurrency } from "@/server/db/profile";
+import { symbolFor } from "@/lib/currency";
 import { total, categoryTotals, memberStats } from "@/lib/analytics";
 import { StatTile, BarList, type BarItem } from "@/features/analytics/analytics-ui";
-
-const money = (paise: number) =>
-  "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default async function GroupAnalyticsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const detail = await getGroupDetail(id);
   if (!detail) notFound();
   const { group, members, expenses } = detail;
+
+  const sym = symbolFor(await getUserCurrency());
+  const money = (paise: number) =>
+    sym + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const signed = (paise: number) => (paise < 0 ? "−" : "+") + money(Math.abs(paise));
 
   const grand = total(expenses);
   const stats = memberStats(expenses);
@@ -91,8 +95,7 @@ export default async function GroupAnalyticsPage({ params }: { params: Promise<{
                           pr.net < 0 ? "text-red-600" : "text-primary-dark"
                         }`}
                       >
-                        {pr.net < 0 ? "−" : "+"}
-                        {money(Math.abs(pr.net)).slice(1)}
+                        {signed(pr.net)}
                       </td>
                       <td className="px-2 py-2 text-right text-muted">
                         {grand ? ((pr.share / grand) * 100).toFixed(1) : "0.0"}%
@@ -110,7 +113,7 @@ export default async function GroupAnalyticsPage({ params }: { params: Promise<{
 
           <section className="card p-5">
             <h2 className="mb-4 text-base font-semibold">Net position by member</h2>
-            <BarList items={netItems} format={(v) => (v < 0 ? "−" : "+") + money(Math.abs(v)).slice(1)} />
+            <BarList items={netItems} format={signed} />
           </section>
         </div>
       )}

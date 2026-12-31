@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { symbolFor } from "@/lib/currency";
 
 export type GroupCard = { id: string; name: string; total: number; createdAt: string };
 
-const money = (v: number) =>
-  "₹" + v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 type SortKey = "recent" | "name" | "total";
 
-export function GroupsBrowser({ groups }: { groups: GroupCard[] }) {
+export function GroupsBrowser({ groups, currency }: { groups: GroupCard[]; currency: string }) {
+  const sym = symbolFor(currency);
+  const money = (v: number) =>
+    sym + v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const [q, setQ] = useState("");
   const [sortBy, setSortBy] = useState<SortKey>("recent");
   const [order, setOrder] = useState<"asc" | "desc">("desc");

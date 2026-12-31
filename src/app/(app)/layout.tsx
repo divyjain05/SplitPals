@@ -5,7 +5,7 @@ import { BottomNav } from "@/features/nav/bottom-nav";
 // live in the (auth) group and are intentionally excluded.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="pb-20">
+    <div className="pb-28">
       {children}
       <BottomNav />
     </div>

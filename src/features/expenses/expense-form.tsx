@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addExpense, updateExpense } from "@/server/actions/expenses";
+import { symbolFor } from "@/lib/currency";
 
 type Member = { id: string; name: string };
 const CATEGORIES = ["Food", "Travel", "Stay", "Shopping", "Misc"];
@@ -12,12 +13,14 @@ export function ExpenseForm({
   groupId,
   members,
   defaultPayerId,
+  currency,
   expense,
   onDone,
 }: {
   groupId: string;
   members: Member[];
   defaultPayerId: string;
+  currency: string;
   expense?: {
     id: string;
     description: string;
@@ -118,7 +121,7 @@ export function ExpenseForm({
           min="0"
           step="0.01"
           inputMode="decimal"
-          placeholder="Amount (₹)"
+          placeholder={`Amount (${symbolFor(currency)})`}
           className="field w-36"
         />
         <select

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { listGroups, groupExpenseTotals } from "@/server/db/groups";
+import { getUserCurrency } from "@/server/db/profile";
 import { GroupsBrowser } from "@/features/groups/groups-browser";
 
 export default async function Home() {
@@ -8,7 +9,11 @@ export default async function Home() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [groups, totals] = await Promise.all([listGroups(), groupExpenseTotals()]);
+  const [groups, totals, currency] = await Promise.all([
+    listGroups(),
+    groupExpenseTotals(),
+    getUserCurrency(),
+  ]);
   const groupCards = groups.map((g) => ({
     id: g.id,
     name: g.name,
@@ -38,7 +43,7 @@ export default async function Home() {
           <p className="mt-1 text-sm text-muted">Signed in as {user?.email ?? "unknown"}</p>
         </div>
 
-        <GroupsBrowser groups={groupCards} />
+        <GroupsBrowser groups={groupCards} currency={currency} />
       </main>
     </div>
   );

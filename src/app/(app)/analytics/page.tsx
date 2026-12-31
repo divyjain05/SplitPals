@@ -1,13 +1,20 @@
 import Link from "next/link";
 import { listGroups, listExpenseRows } from "@/server/db/groups";
+import { getUserCurrency } from "@/server/db/profile";
+import { symbolFor } from "@/lib/currency";
 import { StatTile, BarList, type BarItem } from "@/features/analytics/analytics-ui";
 
-const money = (paise: number) =>
-  "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const p = (v: string | number) => Math.round(Number(v) * 100);
 
 export default async function AnalyticsPage() {
-  const [groups, rows] = await Promise.all([listGroups(), listExpenseRows()]);
+  const [groups, rows, currency] = await Promise.all([
+    listGroups(),
+    listExpenseRows(),
+    getUserCurrency(),
+  ]);
+  const sym = symbolFor(currency);
+  const money = (paise: number) =>
+    sym + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const groupName = new Map(groups.map((g) => [g.id, g.name]));
 
   const grand = rows.reduce((t, r) => t + p(r.amount), 0);

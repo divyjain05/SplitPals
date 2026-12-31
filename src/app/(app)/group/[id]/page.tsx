@@ -7,6 +7,8 @@ import { ExpenseForm } from "@/features/expenses/expense-form";
 import { ExpenseRow } from "@/features/expenses/expense-row";
 import { DangerAction } from "@/components/ui/danger-action";
 import { removeMember } from "@/server/actions/groups";
+import { getUserCurrency } from "@/server/db/profile";
+import { symbolFor } from "@/lib/currency";
 import { netBalances, settle } from "@/lib/balances";
 
 function status(c: { email: string | null; linked_profile_id: string | null }) {
@@ -40,6 +42,8 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
     .sort((a, b) => b.v - a.v);
   const transfers = settle(net);
   const name = (id: string) => memberName.get(id) ?? "—";
+  const currency = await getUserCurrency();
+  const sym = symbolFor(currency);
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-8">
@@ -115,7 +119,12 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
 
         {canEdit ? (
           <div className="mb-4">
-            <ExpenseForm groupId={group.id} members={memberOptions} defaultPayerId={defaultPayerId} />
+            <ExpenseForm
+              groupId={group.id}
+              members={memberOptions}
+              defaultPayerId={defaultPayerId}
+              currency={currency}
+            />
           </div>
         ) : (
           <p className="mb-4 text-sm text-muted">Only editors can add expenses in this group.</p>
@@ -131,6 +140,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                 groupId={group.id}
                 members={memberOptions}
                 canEdit={canEdit}
+                currency={currency}
                 payerName={memberName.get(e.paid_by_member_id) ?? "—"}
                 expense={{
                   id: e.id,
@@ -157,9 +167,15 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                 <li key={id}>
                   <span className="font-medium">{name(id)}</span>{" "}
                   {v > 0 ? (
-                    <span className="font-medium text-primary-dark">is owed ₹{(v / 100).toFixed(2)}</span>
+                    <span className="font-medium text-primary-dark">
+                      is owed {sym}
+                      {(v / 100).toFixed(2)}
+                    </span>
                   ) : (
-                    <span className="font-medium text-red-600">owes ₹{(-v / 100).toFixed(2)}</span>
+                    <span className="font-medium text-red-600">
+                      owes {sym}
+                      {(-v / 100).toFixed(2)}
+                    </span>
                   )}
                 </li>
               ))}
@@ -176,7 +192,8 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                       <span className="text-muted">→</span>
                       <span>{name(t.to)}</span>
                       <span className="ml-auto font-semibold text-primary-dark">
-                        ₹{t.amount.toFixed(2)}
+                        {sym}
+                        {t.amount.toFixed(2)}
                       </span>
                     </li>
                   ))}
