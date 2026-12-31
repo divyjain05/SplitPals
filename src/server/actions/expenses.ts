@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { equalSplit } from "@/lib/split";
 
 export type AddExpenseInput = {
   groupId: string;
@@ -65,25 +66,11 @@ export async function addExpense(input: AddExpenseInput): Promise<ExpenseResult>
     return { error: expErr.message };
   }
 
-  const { error: splitErr } = await supabase
-    .from("expense_splits")
-    .insert(equalSplit(amount, splitIds, expenseId));
+  // ponytail: equal split only; custom/percentage splits when someone needs them.
+  const splits = equalSplit(amount, splitIds).map((s) => ({ expense_id: expenseId, ...s }));
+  const { error: splitErr } = await supabase.from("expense_splits").insert(splits);
   if (splitErr) return { error: splitErr.message };
 
   revalidatePath(`/group/${input.groupId}`);
   return { ok: true };
-}
-
-// Split amount equally in paise so the shares always sum back to the exact
-// amount (the first `remainder` members absorb the leftover paise).
-// ponytail: equal split only; custom/percentage splits when someone needs them.
-function equalSplit(amount: number, memberIds: string[], expenseId: string) {
-  const n = memberIds.length;
-  const totalPaise = Math.round(amount * 100);
-  const base = Math.floor(totalPaise / n);
-  let remainder = totalPaise - base * n;
-  return memberIds.map((member_id) => {
-    const paise = base + (remainder-- > 0 ? 1 : 0);
-    return { expense_id: expenseId, member_id, share_amount: paise / 100 };
-  });
 }
