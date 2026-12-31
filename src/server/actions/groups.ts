@@ -125,6 +125,38 @@ export async function createGroup(input: CreateGroupInput): Promise<CreateGroupR
   return { ok: true, groupId };
 }
 
+// flow.md step 13: admin-only toggle that lets non-admin members add/edit
+// expenses. RLS (groups_update -> is_group_admin) is the hard guard; the
+// explicit admin check here just turns a silent no-op into a clear message.
+export async function setMembersCanEdit(
+  groupId: string,
+  value: boolean,
+): Promise<{ ok?: boolean; error?: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "You are not signed in." };
+
+  const { data: group } = await supabase
+    .from("groups")
+    .select("admin_id")
+    .eq("id", groupId)
+    .maybeSingle();
+  if (!group || (group as { admin_id: string }).admin_id !== user.id) {
+    return { error: "Only the group admin can change this." };
+  }
+
+  const { error } = await supabase
+    .from("groups")
+    .update({ members_can_edit: value })
+    .eq("id", groupId);
+  if (error) return { error: error.message };
+
+  revalidatePath(`/group/${groupId}`);
+  return { ok: true };
+}
+
 // ponytail: steps 3+4 aren't one transaction — a failure after the group insert
 // leaves an empty group the admin can delete. Wrap in a Postgres RPC only if
 // partial creation becomes a real problem.

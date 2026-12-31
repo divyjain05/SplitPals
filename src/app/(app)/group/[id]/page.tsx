@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getGroupDetail } from "@/server/db/groups";
+import { MembersCanEditToggle } from "@/features/groups/members-can-edit-toggle";
 
 function status(c: { email: string | null; linked_profile_id: string | null }) {
   if (c.linked_profile_id) return { label: "Active", cls: "bg-green-100 text-green-700" };
@@ -19,6 +20,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const isAdmin = !!user && group.admin_id === user.id;
 
   return (
     <main className="mx-auto max-w-2xl p-6">
@@ -65,6 +67,13 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           })}
         </ul>
       </section>
+
+      {isAdmin ? (
+        <section className="mt-6 rounded-lg border border-gray-200 p-3">
+          <h2 className="mb-2 text-sm font-semibold">Admin settings</h2>
+          <MembersCanEditToggle groupId={group.id} initial={group.members_can_edit} />
+        </section>
+      ) : null}
 
       <p className="mt-8 text-sm text-gray-400">
         Expenses, balances, and the activity log arrive in the next steps.
