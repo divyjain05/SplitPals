@@ -7,7 +7,7 @@ import { ExpenseForm } from "@/features/expenses/expense-form";
 import { ExpenseRow } from "@/features/expenses/expense-row";
 import { DangerAction } from "@/components/ui/danger-action";
 import { removeMember } from "@/server/actions/groups";
-import { getUserCurrency } from "@/server/db/profile";
+import { getUserPrefs } from "@/server/db/profile";
 import { symbolFor } from "@/lib/currency";
 import { netBalances, settle } from "@/lib/balances";
 
@@ -42,7 +42,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
     .sort((a, b) => b.v - a.v);
   const transfers = settle(net);
   const name = (id: string) => memberName.get(id) ?? "—";
-  const currency = await getUserCurrency();
+  const { currency, timezone } = await getUserPrefs();
   const sym = symbolFor(currency);
 
   return (
@@ -221,6 +221,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                   {new Date(a.created_at).toLocaleString("en-IN", {
                     dateStyle: "medium",
                     timeStyle: "short",
+                    timeZone: timezone,
                   })}
                 </time>
               </li>

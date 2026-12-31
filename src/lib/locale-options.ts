@@ -33,3 +33,28 @@ export const COUNTRIES: string[] = [
   "Sweden",
   "Other",
 ];
+
+// A representative IANA zone per country (multi-zone countries get their most
+// common / capital zone). Picking a country in Settings snaps the time zone here.
+export const COUNTRY_TZ: Record<string, string> = {
+  India: "Asia/Kolkata",
+  "United States": "America/New_York",
+  "United Kingdom": "Europe/London",
+  "United Arab Emirates": "Asia/Dubai",
+  Singapore: "Asia/Singapore",
+  Australia: "Australia/Sydney",
+  Canada: "America/Toronto",
+  Germany: "Europe/Berlin",
+  France: "Europe/Paris",
+  Netherlands: "Europe/Amsterdam",
+  Japan: "Asia/Tokyo",
+  "New Zealand": "Pacific/Auckland",
+  Ireland: "Europe/Dublin",
+  Spain: "Europe/Madrid",
+  Italy: "Europe/Rome",
+  Switzerland: "Europe/Zurich",
+  Sweden: "Europe/Stockholm",
+};
+
+export const DEFAULT_COUNTRY = "India";
+export const DEFAULT_TIMEZONE = "Asia/Kolkata";

@@ -1,8 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateProfile, type ProfileState } from "@/server/actions/profile";
-import { CURRENCIES, COUNTRIES } from "@/lib/locale-options";
+import {
+  CURRENCIES,
+  COUNTRIES,
+  COUNTRY_TZ,
+  DEFAULT_COUNTRY,
+  DEFAULT_TIMEZONE,
+} from "@/lib/locale-options";
 
 const initial: ProfileState = {};
 
@@ -20,6 +26,13 @@ export function ProfileForm({
   timezones: string[];
 }) {
   const [state, action, pending] = useActionState(updateProfile, initial);
+  const [countrySel, setCountrySel] = useState(country || DEFAULT_COUNTRY);
+  const [tzSel, setTzSel] = useState(timezone || DEFAULT_TIMEZONE);
+
+  // Runtime ICU may spell a zone differently than our defaults (e.g. this Node
+  // lists Asia/Calcutta, our default is Asia/Kolkata — both valid). Always keep
+  // the selected value as an option so the <select> never renders blank.
+  const tzOptions = timezones.includes(tzSel) ? timezones : [tzSel, ...timezones];
 
   return (
     <form action={action} className="space-y-4">
@@ -35,7 +48,7 @@ export function ProfileForm({
           <label htmlFor="currency" className="label">
             Currency
           </label>
-          <select id="currency" name="currency" defaultValue={currency} className="field">
+          <select id="currency" name="currency" defaultValue={currency || "INR"} className="field">
             {CURRENCIES.map((c) => (
               <option key={c.code} value={c.code}>
                 {c.label}
@@ -47,8 +60,19 @@ export function ProfileForm({
           <label htmlFor="country" className="label">
             Country
           </label>
-          <select id="country" name="country" defaultValue={country} className="field">
-            <option value="">—</option>
+          <select
+            id="country"
+            name="country"
+            value={countrySel}
+            onChange={(e) => {
+              const next = e.target.value;
+              setCountrySel(next);
+              // Snap the time zone to the country's zone (user can still override).
+              const tz = COUNTRY_TZ[next];
+              if (tz) setTzSel(tz);
+            }}
+            className="field"
+          >
             {COUNTRIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -60,11 +84,16 @@ export function ProfileForm({
 
       <div>
         <label htmlFor="timezone" className="label">
-          Time zone
+          Time zone <span className="font-normal text-muted">(used in dates)</span>
         </label>
-        <select id="timezone" name="timezone" defaultValue={timezone} className="field">
-          <option value="">—</option>
-          {timezones.map((tz) => (
+        <select
+          id="timezone"
+          name="timezone"
+          value={tzSel}
+          onChange={(e) => setTzSel(e.target.value)}
+          className="field"
+        >
+          {tzOptions.map((tz) => (
             <option key={tz} value={tz}>
               {tz}
             </option>
