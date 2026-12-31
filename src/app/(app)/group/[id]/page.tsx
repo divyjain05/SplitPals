@@ -7,6 +7,7 @@ import { ExpenseForm } from "@/features/expenses/expense-form";
 import { ExpenseRow } from "@/features/expenses/expense-row";
 import { DangerAction } from "@/components/ui/danger-action";
 import { removeMember } from "@/server/actions/groups";
+import { netBalances, settle } from "@/lib/balances";
 
 function status(c: { email: string | null; linked_profile_id: string | null }) {
   if (c.linked_profile_id) return { label: "Active", cls: "bg-green-100 text-green-700" };
@@ -31,6 +32,14 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const defaultPayerId = myMembership?.id ?? members[0]?.id ?? "";
   const memberName = new Map(members.map((m) => [m.id, m.contact.name]));
   const memberOptions = members.map((m) => ({ id: m.id, name: m.contact.name }));
+
+  const net = netBalances(expenses);
+  const balanceLines = [...net.entries()]
+    .map(([id, v]) => ({ id, v }))
+    .filter((b) => b.v !== 0)
+    .sort((a, b) => b.v - a.v);
+  const transfers = settle(net);
+  const name = (id: string) => memberName.get(id) ?? "—";
 
   return (
     <main className="mx-auto max-w-2xl p-6">
@@ -136,6 +145,41 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       </section>
 
       <section className="mt-8">
+        <h2 className="mb-2 text-lg font-semibold">Balances</h2>
+        {balanceLines.length === 0 ? (
+          <p className="text-gray-500">Everyone&apos;s settled up.</p>
+        ) : (
+          <>
+            <ul className="mb-4 space-y-1 text-sm">
+              {balanceLines.map(({ id, v }) => (
+                <li key={id}>
+                  <span className="font-medium">{name(id)}</span>{" "}
+                  {v > 0 ? (
+                    <span className="text-green-700">is owed ₹{(v / 100).toFixed(2)}</span>
+                  ) : (
+                    <span className="text-red-600">owes ₹{(-v / 100).toFixed(2)}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {transfers.length > 0 ? (
+              <div>
+                <h3 className="mb-1 text-sm font-semibold text-gray-600">Suggested settlements</h3>
+                <ul className="space-y-1 text-sm">
+                  {transfers.map((t) => (
+                    <li key={`${t.from}-${t.to}`}>
+                      {name(t.from)} → {name(t.to)}:{" "}
+                      <span className="font-semibold">₹{t.amount.toFixed(2)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </>
+        )}
+      </section>
+
+      <section className="mt-8">
         <h2 className="mb-2 text-lg font-semibold">Activity</h2>
         {activity.length === 0 ? (
           <p className="text-gray-500">No activity yet.</p>
@@ -160,7 +204,6 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         )}
       </section>
 
-      <p className="mt-8 text-sm text-gray-400">Balances arrive in the next step.</p>
     </main>
   );
 }
