@@ -10,9 +10,9 @@ import { removeMember } from "@/server/actions/groups";
 import { netBalances, settle } from "@/lib/balances";
 
 function status(c: { email: string | null; linked_profile_id: string | null }) {
-  if (c.linked_profile_id) return { label: "Active", cls: "bg-green-100 text-green-700" };
+  if (c.linked_profile_id) return { label: "Active", cls: "bg-accent/40 text-primary-dark" };
   if (c.email) return { label: "Invited", cls: "bg-amber-100 text-amber-700" };
-  return { label: "Ghost", cls: "bg-gray-100 text-gray-600" };
+  return { label: "Ghost", cls: "bg-canvas text-muted" };
 }
 
 export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
@@ -42,38 +42,39 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const name = (id: string) => memberName.get(id) ?? "—";
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <Link href="/" className="text-sm text-gray-600 underline">
-            ← All groups
-          </Link>
-          <h1 className="mt-1 text-2xl font-bold">{group.name}</h1>
-        </div>
+    <main className="mx-auto max-w-2xl px-6 py-8">
+      <div className="mb-6">
+        <Link href="/" className="text-sm text-muted transition hover:text-ink">
+          ← All groups
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold">{group.name}</h1>
       </div>
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">
-          Members <span className="text-sm font-normal text-gray-500">({members.length})</span>
+      <section className="card mb-6 p-5">
+        <h2 className="mb-3 text-base font-semibold">
+          Members <span className="font-normal text-muted">({members.length})</span>
         </h2>
-        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+        <ul className="divide-y divide-line">
           {members.map((m) => {
             const s = status(m.contact);
             const isYou = !!user && m.contact.linked_profile_id === user.id;
             return (
-              <li key={m.id} className="flex items-center justify-between gap-3 p-3">
-                <div className="min-w-0">
-                  <span className="font-medium">
-                    {m.contact.name}
-                    {isYou ? " (you)" : ""}
+              <li key={m.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/30 text-sm font-semibold text-primary-dark">
+                    {m.contact.name.charAt(0).toUpperCase()}
                   </span>
-                  <span className="ml-2 text-sm text-gray-500">
-                    {m.contact.email ?? "No email"}
-                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">
+                      {m.contact.name}
+                      {isYou ? <span className="text-muted"> (you)</span> : ""}
+                    </div>
+                    <div className="truncate text-sm text-muted">{m.contact.email ?? "No email"}</div>
+                  </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {m.role === "admin" ? (
-                    <span className="rounded-full bg-black px-2 py-0.5 text-xs font-medium text-white">
+                    <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-medium text-white">
                       Admin
                     </span>
                   ) : null}
@@ -96,33 +97,29 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       </section>
 
       {isAdmin ? (
-        <section className="mt-6 rounded-lg border border-gray-200 p-3">
-          <h2 className="mb-2 text-sm font-semibold">Admin settings</h2>
+        <section className="card mb-6 p-5">
+          <h2 className="mb-2 text-base font-semibold">Admin settings</h2>
           <MembersCanEditToggle groupId={group.id} initial={group.members_can_edit} />
         </section>
       ) : null}
 
-      <section className="mt-8">
-        <h2 className="mb-2 text-lg font-semibold">
-          Expenses <span className="text-sm font-normal text-gray-500">({expenses.length})</span>
+      <section className="mb-6">
+        <h2 className="mb-3 text-base font-semibold">
+          Expenses <span className="font-normal text-muted">({expenses.length})</span>
         </h2>
 
         {canEdit ? (
           <div className="mb-4">
-            <ExpenseForm
-              groupId={group.id}
-              members={memberOptions}
-              defaultPayerId={defaultPayerId}
-            />
+            <ExpenseForm groupId={group.id} members={memberOptions} defaultPayerId={defaultPayerId} />
           </div>
         ) : (
-          <p className="mb-4 text-sm text-gray-500">Only editors can add expenses in this group.</p>
+          <p className="mb-4 text-sm text-muted">Only editors can add expenses in this group.</p>
         )}
 
         {expenses.length === 0 ? (
-          <p className="text-gray-500">No expenses yet.</p>
+          <div className="card p-6 text-center text-muted">No expenses yet.</div>
         ) : (
-          <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+          <ul className="card divide-y divide-line px-4">
             {expenses.map((e) => (
               <ExpenseRow
                 key={e.id}
@@ -144,32 +141,38 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         )}
       </section>
 
-      <section className="mt-8">
-        <h2 className="mb-2 text-lg font-semibold">Balances</h2>
+      <section className="card mb-6 p-5">
+        <h2 className="mb-3 text-base font-semibold">Balances</h2>
         {balanceLines.length === 0 ? (
-          <p className="text-gray-500">Everyone&apos;s settled up.</p>
+          <p className="text-muted">Everyone&apos;s settled up.</p>
         ) : (
           <>
-            <ul className="mb-4 space-y-1 text-sm">
+            <ul className="mb-4 space-y-1.5 text-sm">
               {balanceLines.map(({ id, v }) => (
                 <li key={id}>
                   <span className="font-medium">{name(id)}</span>{" "}
                   {v > 0 ? (
-                    <span className="text-green-700">is owed ₹{(v / 100).toFixed(2)}</span>
+                    <span className="font-medium text-primary-dark">is owed ₹{(v / 100).toFixed(2)}</span>
                   ) : (
-                    <span className="text-red-600">owes ₹{(-v / 100).toFixed(2)}</span>
+                    <span className="font-medium text-red-600">owes ₹{(-v / 100).toFixed(2)}</span>
                   )}
                 </li>
               ))}
             </ul>
             {transfers.length > 0 ? (
-              <div>
-                <h3 className="mb-1 text-sm font-semibold text-gray-600">Suggested settlements</h3>
-                <ul className="space-y-1 text-sm">
+              <div className="border-t border-line pt-3">
+                <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+                  Suggested settlements
+                </h3>
+                <ul className="space-y-1.5 text-sm">
                   {transfers.map((t) => (
-                    <li key={`${t.from}-${t.to}`}>
-                      {name(t.from)} → {name(t.to)}:{" "}
-                      <span className="font-semibold">₹{t.amount.toFixed(2)}</span>
+                    <li key={`${t.from}-${t.to}`} className="flex items-center gap-2">
+                      <span>{name(t.from)}</span>
+                      <span className="text-muted">→</span>
+                      <span>{name(t.to)}</span>
+                      <span className="ml-auto font-semibold text-primary-dark">
+                        ₹{t.amount.toFixed(2)}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -179,18 +182,18 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         )}
       </section>
 
-      <section className="mt-8">
-        <h2 className="mb-2 text-lg font-semibold">Activity</h2>
+      <section className="card p-5">
+        <h2 className="mb-3 text-base font-semibold">Activity</h2>
         {activity.length === 0 ? (
-          <p className="text-gray-500">No activity yet.</p>
+          <p className="text-muted">No activity yet.</p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {activity.map((a) => (
               <li key={a.id} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-gray-700">{a.summary}</span>
+                <span>{a.summary}</span>
                 <time
                   dateTime={a.created_at}
-                  className="shrink-0 text-xs text-gray-400"
+                  className="shrink-0 text-xs text-muted"
                   suppressHydrationWarning
                 >
                   {new Date(a.created_at).toLocaleString("en-IN", {
@@ -203,7 +206,6 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           </ul>
         )}
       </section>
-
     </main>
   );
 }

@@ -100,14 +100,14 @@ export function ExpenseForm({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+    <div className="card space-y-3 p-4">
       <h2 className="text-sm font-semibold">{editing ? "Edit expense" : "Add an expense"}</h2>
 
       <input
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         placeholder="What was it for?"
-        className="w-full rounded border border-gray-300 p-2"
+        className="field"
       />
 
       <div className="flex gap-2">
@@ -119,12 +119,12 @@ export function ExpenseForm({
           step="0.01"
           inputMode="decimal"
           placeholder="Amount (₹)"
-          className="w-36 rounded border border-gray-300 p-2"
+          className="field w-36"
         />
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="rounded border border-gray-300 p-2"
+          className="field w-auto"
         >
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
@@ -135,12 +135,8 @@ export function ExpenseForm({
       </div>
 
       <label className="block text-sm">
-        <span className="mb-1 block text-gray-600">Paid by</span>
-        <select
-          value={paidBy}
-          onChange={(e) => setPaidBy(e.target.value)}
-          className="w-full rounded border border-gray-300 p-2"
-        >
+        <span className="label">Paid by</span>
+        <select value={paidBy} onChange={(e) => setPaidBy(e.target.value)} className="field">
           {members.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
@@ -150,14 +146,19 @@ export function ExpenseForm({
       </label>
 
       <fieldset>
-        <legend className="mb-1 text-sm text-gray-600">Split between</legend>
+        <legend className="label">Split between</legend>
         <div className="flex flex-wrap gap-2">
           {members.map((m) => (
             <label
               key={m.id}
-              className="flex items-center gap-1 rounded border border-gray-200 px-2 py-1 text-sm"
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 text-sm"
             >
-              <input type="checkbox" checked={split.has(m.id)} onChange={() => toggle(m.id)} />
+              <input
+                type="checkbox"
+                className="accent-primary"
+                checked={split.has(m.id)}
+                onChange={() => toggle(m.id)}
+              />
               {m.name}
             </label>
           ))}
@@ -171,11 +172,7 @@ export function ExpenseForm({
       ) : null}
 
       <div className="flex items-center gap-2">
-        <button
-          onClick={submit}
-          disabled={pending}
-          className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
-        >
+        <button onClick={submit} disabled={pending} className="btn-primary">
           {pending
             ? editing
               ? "Saving…"
@@ -185,11 +182,7 @@ export function ExpenseForm({
               : "Add expense"}
         </button>
         {editing ? (
-          <button
-            onClick={() => onDone?.()}
-            disabled={pending}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
-          >
+          <button onClick={() => onDone?.()} disabled={pending} className="btn-ghost">
             Cancel
           </button>
         ) : null}

@@ -9,38 +9,30 @@ export default async function SignupPage({
   const { error } = await searchParams;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-sm rounded-xl bg-white p-8 shadow">
-        <h1 className="mb-6 text-center text-2xl font-bold">Create your SplitPals account</h1>
+    <main className="flex min-h-screen items-center justify-center p-4">
+      <div className="card w-full max-w-sm p-8">
+        <div className="mb-6 text-center">
+          <span className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary font-bold text-white">
+            S
+          </span>
+          <h1 className="text-xl font-bold">Create your account</h1>
+          <p className="mt-1 text-sm text-muted">Start splitting with friends</p>
+        </div>
         <form action={signup} className="space-y-4">
           <div>
-            <label htmlFor="name" className="mb-1 block text-sm font-medium">
+            <label htmlFor="name" className="label">
               Name
             </label>
-            <input
-              id="name"
-              name="name"
-              type="text"
-              required
-              autoComplete="name"
-              className="w-full rounded-lg border border-gray-300 p-3 focus:ring-2 focus:ring-black focus:outline-none"
-            />
+            <input id="name" name="name" type="text" required autoComplete="name" className="field" />
           </div>
           <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium">
+            <label htmlFor="email" className="label">
               Email
             </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              className="w-full rounded-lg border border-gray-300 p-3 focus:ring-2 focus:ring-black focus:outline-none"
-            />
+            <input id="email" name="email" type="email" required autoComplete="email" className="field" />
           </div>
           <div>
-            <label htmlFor="password" className="mb-1 block text-sm font-medium">
+            <label htmlFor="password" className="label">
               Password
             </label>
             <input
@@ -50,7 +42,7 @@ export default async function SignupPage({
               required
               minLength={6}
               autoComplete="new-password"
-              className="w-full rounded-lg border border-gray-300 p-3 focus:ring-2 focus:ring-black focus:outline-none"
+              className="field"
             />
           </div>
           {error ? (
@@ -58,16 +50,13 @@ export default async function SignupPage({
               {error}
             </p>
           ) : null}
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-black p-3 font-medium text-white hover:bg-gray-800"
-          >
+          <button type="submit" className="btn-primary w-full">
             Sign up
           </button>
         </form>
-        <p className="mt-4 text-center text-sm text-gray-600">
+        <p className="mt-6 text-center text-sm text-muted">
           Already have an account?{" "}
-          <Link href="/login" className="font-medium underline">
+          <Link href="/login" className="font-medium text-primary hover:underline">
             Log in
           </Link>
         </p>

@@ -11,46 +11,64 @@ export default async function Home() {
   const groups = await listGroups();
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <header className="mb-1 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">SplitPals</h1>
-        <form action={signOut}>
-          <button type="submit" className="text-sm text-gray-600 underline">
-            Sign out
-          </button>
-        </form>
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/80 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-sm font-bold text-white">
+              S
+            </span>
+            <span className="text-lg font-bold">SplitPals</span>
+          </div>
+          <form action={signOut}>
+            <button type="submit" className="text-sm text-muted transition hover:text-ink">
+              Sign out
+            </button>
+          </form>
+        </div>
       </header>
-      <p className="mb-6 text-sm text-gray-500">Signed in as {user?.email ?? "unknown"}</p>
 
-      <div className="mb-8 flex gap-2">
-        <Link
-          href="/groups/new"
-          className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
-        >
-          Create group
-        </Link>
-        <Link
-          href="/members"
-          className="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
-        >
-          All Members
-        </Link>
-      </div>
+      <main className="mx-auto max-w-3xl px-6 py-8">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">Your groups</h1>
+            <p className="mt-1 text-sm text-muted">Signed in as {user?.email ?? "unknown"}</p>
+          </div>
+          <div className="flex gap-2">
+            <Link href="/groups/new" className="btn-primary">
+              Create group
+            </Link>
+            <Link href="/members" className="btn-ghost">
+              All members
+            </Link>
+          </div>
+        </div>
 
-      <h2 className="mb-2 text-lg font-semibold">Your groups</h2>
-      {groups.length === 0 ? (
-        <p className="text-gray-500">No groups yet. Create your first above.</p>
-      ) : (
-        <ul className="space-y-2">
-          {groups.map((group) => (
-            <li key={group.id} className="rounded-lg border border-gray-200 p-3">
-              <Link href={`/group/${group.id}`} className="font-medium hover:underline">
-                {group.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+        {groups.length === 0 ? (
+          <div className="card p-10 text-center text-muted">
+            No groups yet. Create your first one above.
+          </div>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {groups.map((group) => (
+              <li key={group.id}>
+                <Link
+                  href={`/group/${group.id}`}
+                  className="card flex items-center gap-3 p-4 transition hover:shadow-md"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/30 text-base font-bold text-primary-dark">
+                    {group.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{group.name}</span>
+                    <span className="text-xs text-muted">Open group →</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </div>
   );
 }

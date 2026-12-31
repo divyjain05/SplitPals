@@ -18,36 +18,22 @@ export function AddMemberForm() {
     <form
       ref={formRef}
       action={formAction}
-      className="flex flex-wrap items-end gap-2 rounded-lg border border-gray-200 p-4"
+      className="card flex flex-wrap items-end gap-2 p-4"
     >
       <div className="min-w-32 flex-1">
-        <label htmlFor="name" className="block text-xs text-gray-500">
+        <label htmlFor="name" className="mb-1 block text-xs font-medium text-muted">
           Name *
         </label>
-        <input
-          id="name"
-          name="name"
-          required
-          className="w-full rounded border border-gray-300 p-2 focus:ring-2 focus:ring-black focus:outline-none"
-        />
+        <input id="name" name="name" required className="field" />
       </div>
       <div className="min-w-32 flex-1">
-        <label htmlFor="email" className="block text-xs text-gray-500">
+        <label htmlFor="email" className="mb-1 block text-xs font-medium text-muted">
           Email (optional)
         </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          className="w-full rounded border border-gray-300 p-2 focus:ring-2 focus:ring-black focus:outline-none"
-        />
+        <input id="email" name="email" type="email" className="field" />
       </div>
       {/* Disabled while pending — guards against the double-click duplicate. */}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
-      >
+      <button type="submit" disabled={pending} className="btn-primary">
         {pending ? "Adding…" : "Add person"}
       </button>
       {state.error ? (

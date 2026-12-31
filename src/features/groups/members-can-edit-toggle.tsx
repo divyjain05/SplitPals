@@ -14,9 +14,10 @@ export function MembersCanEditToggle({
   const [pending, start] = useTransition();
 
   return (
-    <label className="flex items-center gap-2 text-sm text-gray-700">
+    <label className="flex items-center gap-2 text-sm text-ink">
       <input
         type="checkbox"
+        className="accent-primary"
         checked={on}
         disabled={pending}
         onChange={(e) => {

@@ -1,1 +1,37 @@
 @import "tailwindcss";
+
+/* Palette carried over from PayPals (teal/mint on slate), neutrals refined. */
+@theme {
+  --color-primary: #46b29d;
+  --color-primary-dark: #008080;
+  --color-accent: #a2ded0;
+  --color-ink: #2c3e50;
+  --color-muted: #64748b;
+  --color-line: #e6ecec;
+  --color-canvas: #f5f8f7;
+  --color-surface: #ffffff;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-surface shadow-sm;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-ink outline-none transition placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/25;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-muted;
+  }
+}

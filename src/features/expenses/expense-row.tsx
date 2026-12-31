@@ -34,7 +34,7 @@ export function ExpenseRow({
 
   if (editing) {
     return (
-      <li className="p-3">
+      <li className="py-3">
         <ExpenseForm
           groupId={groupId}
           members={members}
@@ -47,7 +47,7 @@ export function ExpenseRow({
   }
 
   return (
-    <li className="p-3">
+    <li className="py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="font-medium">{expense.description}</span>
         <div className="flex shrink-0 items-center gap-3">
@@ -56,7 +56,7 @@ export function ExpenseRow({
             <>
               <button
                 onClick={() => setEditing(true)}
-                className="text-sm text-gray-600 underline hover:text-black"
+                className="text-sm text-muted transition hover:text-primary-dark"
               >
                 Edit
               </button>
@@ -70,7 +70,7 @@ export function ExpenseRow({
           ) : null}
         </div>
       </div>
-      <div className="text-sm text-gray-500">
+      <div className="mt-0.5 text-sm text-muted">
         {expense.category} · paid by {payerName} · split among {expense.splitMemberIds.length}
       </div>
     </li>

@@ -20,11 +20,11 @@ export function MemberRow({ contact }: { contact: Contact }) {
 
   if (editing) {
     return (
-      <li className="rounded-lg border border-gray-200 p-3">
+      <li className="card p-3">
         <form action={handleSave} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={contact.id} />
           <div className="min-w-32 flex-1">
-            <label htmlFor={`name-${contact.id}`} className="block text-xs text-gray-500">
+            <label htmlFor={`name-${contact.id}`} className="mb-1 block text-xs font-medium text-muted">
               Name
             </label>
             <input
@@ -32,11 +32,11 @@ export function MemberRow({ contact }: { contact: Contact }) {
               name="name"
               defaultValue={contact.name}
               required
-              className="w-full rounded border border-gray-300 p-2"
+              className="field"
             />
           </div>
           <div className="min-w-32 flex-1">
-            <label htmlFor={`email-${contact.id}`} className="block text-xs text-gray-500">
+            <label htmlFor={`email-${contact.id}`} className="mb-1 block text-xs font-medium text-muted">
               Email
             </label>
             <input
@@ -44,14 +44,10 @@ export function MemberRow({ contact }: { contact: Contact }) {
               name="email"
               type="email"
               defaultValue={contact.email ?? ""}
-              className="w-full rounded border border-gray-300 p-2"
+              className="field"
             />
           </div>
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded bg-black px-3 py-2 text-sm text-white disabled:opacity-50"
-          >
+          <button type="submit" disabled={saving} className="btn-primary">
             {saving ? "Saving…" : "Save"}
           </button>
           <button
@@ -60,7 +56,7 @@ export function MemberRow({ contact }: { contact: Contact }) {
               setError(null);
               setEditing(false);
             }}
-            className="rounded border border-gray-300 px-3 py-2 text-sm"
+            className="btn-ghost"
           >
             Cancel
           </button>
@@ -75,15 +71,20 @@ export function MemberRow({ contact }: { contact: Contact }) {
   }
 
   return (
-    <li className="flex items-center justify-between rounded-lg border border-gray-200 p-3">
-      <div>
-        <p className="font-medium">{contact.name}</p>
-        <p className="text-sm text-gray-500">{contact.email ?? "No email"}</p>
+    <li className="card flex items-center justify-between gap-3 p-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/30 text-sm font-semibold text-primary-dark">
+          {contact.name.charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-medium">{contact.name}</p>
+          <p className="truncate text-sm text-muted">{contact.email ?? "No email"}</p>
+        </div>
       </div>
-      <div className="flex gap-2">
+      <div className="flex shrink-0 gap-2">
         <button
           onClick={() => setEditing(true)}
-          className="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+          className="rounded-lg border border-line px-3 py-1 text-sm transition hover:bg-canvas"
         >
           Edit
         </button>
@@ -91,7 +92,7 @@ export function MemberRow({ contact }: { contact: Contact }) {
           <input type="hidden" name="id" value={contact.id} />
           <button
             type="submit"
-            className="rounded border border-red-200 px-3 py-1 text-sm text-red-600 hover:bg-red-50"
+            className="rounded-lg border border-red-200 px-3 py-1 text-sm text-red-600 transition hover:bg-red-50"
           >
             Delete
           </button>
