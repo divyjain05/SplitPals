@@ -157,6 +157,50 @@ export async function setMembersCanEdit(
   return { ok: true };
 }
 
+// flow.md step 15: admin removes a member from a group. The contact row is left
+// untouched — it stays in the owner's directory for reuse. The group + role are
+// read server-side so a forged id can't target another group. RLS
+// (group_members_delete -> is_group_admin) is the hard guard.
+export async function removeMember(
+  groupMemberId: string,
+): Promise<{ ok?: boolean; error?: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "You are not signed in." };
+
+  const { data: gm } = await supabase
+    .from("group_members")
+    .select("group_id, role")
+    .eq("id", groupMemberId)
+    .maybeSingle();
+  if (!gm) return { error: "Member not found." };
+  const member = gm as { group_id: string; role: string };
+  if (member.role === "admin") return { error: "The group admin can't be removed." };
+
+  const { data: group } = await supabase
+    .from("groups")
+    .select("admin_id")
+    .eq("id", member.group_id)
+    .maybeSingle();
+  if (!group || (group as { admin_id: string }).admin_id !== user.id) {
+    return { error: "Only the group admin can remove members." };
+  }
+
+  const { error } = await supabase.from("group_members").delete().eq("id", groupMemberId);
+  if (error) {
+    // FK restrict: they're the payer of, or in a split on, an existing expense.
+    if (error.code === "23503") {
+      return { error: "Remove or reassign their expenses first, then remove them." };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath(`/group/${member.group_id}`);
+  return { ok: true };
+}
+
 // ponytail: steps 3+4 aren't one transaction — a failure after the group insert
 // leaves an empty group the admin can delete. Wrap in a Postgres RPC only if
 // partial creation becomes a real problem.

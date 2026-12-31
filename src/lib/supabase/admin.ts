@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { fetchWithRetry } from "@/lib/fetch-retry";
 
 // Service-role client — BYPASSES Row Level Security. Server-only (never import
 // into a client component). Use ONLY for narrow, trusted lookups that RLS can't
@@ -9,6 +10,9 @@ export function createAdminClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: fetchWithRetry() },
+    },
   );
 }

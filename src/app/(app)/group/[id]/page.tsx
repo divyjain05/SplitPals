@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getGroupDetail } from "@/server/db/groups";
 import { MembersCanEditToggle } from "@/features/groups/members-can-edit-toggle";
 import { AddExpenseForm } from "@/features/expenses/add-expense-form";
+import { DangerAction } from "@/components/ui/danger-action";
+import { removeMember } from "@/server/actions/groups";
+import { deleteExpense } from "@/server/actions/expenses";
 
 function status(c: { email: string | null; linked_profile_id: string | null }) {
   if (c.linked_profile_id) return { label: "Active", cls: "bg-green-100 text-green-700" };
@@ -18,16 +21,16 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const detail = await getGroupDetail(id);
   if (!detail) notFound();
-  const { group, members, expenses } = detail;
+  const { group, members, expenses, isAdmin, canEdit } = detail;
 
+  // Only for cosmetic bits (the "(you)" marker, default payer). Authorization
+  // no longer depends on this call succeeding — isAdmin/canEdit come from the DB.
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const isAdmin = !!user && group.admin_id === user.id;
 
   const myMembership = members.find((m) => !!user && m.contact.linked_profile_id === user.id);
-  const canEdit = isAdmin || (!!myMembership && (myMembership.can_edit || group.members_can_edit));
   const defaultPayerId = myMembership?.id ?? members[0]?.id ?? "";
   const memberName = new Map(members.map((m) => [m.id, m.contact.name]));
 
@@ -70,6 +73,14 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}>
                     {s.label}
                   </span>
+                  {isAdmin && m.role !== "admin" ? (
+                    <DangerAction
+                      action={removeMember.bind(null, m.id)}
+                      confirm={`Remove ${m.contact.name} from this group?`}
+                      label="Remove"
+                      pendingLabel="Removing…"
+                    />
+                  ) : null}
                 </div>
               </li>
             );
@@ -109,7 +120,17 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
               <li key={e.id} className="p-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-medium">{e.description}</span>
-                  <span className="font-semibold">{money(e.amount)}</span>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="font-semibold">{money(e.amount)}</span>
+                    {canEdit ? (
+                      <DangerAction
+                        action={deleteExpense.bind(null, e.id)}
+                        confirm={`Delete "${e.description}"?`}
+                        label="Delete"
+                        pendingLabel="Deleting…"
+                      />
+                    ) : null}
+                  </div>
                 </div>
                 <div className="text-sm text-gray-500">
                   {e.category} · paid by {memberName.get(e.paid_by_member_id) ?? "—"} · split among{" "}

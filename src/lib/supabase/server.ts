@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { fetchWithRetry } from "@/lib/fetch-retry";
 
 // Supabase client for Server Components, Server Actions, and Route Handlers.
 // cookies() is async in Next 16, so this factory is async too.
@@ -10,6 +11,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: fetchWithRetry() },
       cookies: {
         getAll() {
           return cookieStore.getAll();
