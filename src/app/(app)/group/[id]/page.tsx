@@ -46,6 +46,24 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const { currency, timezone } = await getUserPrefs();
   const sym = symbolFor(currency);
 
+  // Distribution table: one share column per member, plus paid/share totals.
+  const memberCols = members.map((m) => ({ id: m.id, name: m.contact.name }));
+  const paidBy = new Map<string, number>();
+  const shareBy = new Map<string, number>();
+  for (const e of expenses) {
+    paidBy.set(e.paid_by_member_id, (paidBy.get(e.paid_by_member_id) ?? 0) + Number(e.amount));
+    for (const s of e.expense_splits)
+      shareBy.set(s.member_id, (shareBy.get(s.member_id) ?? 0) + Number(s.share_amount));
+  }
+  const grandTotal = expenses.reduce((a, e) => a + Number(e.amount), 0);
+  // Whole amounts show no decimals, fractional show 2 (e.g. ₹2,538 and ₹277.50).
+  const fmt = (n: number) =>
+    sym +
+    n.toLocaleString("en-IN", {
+      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+
   return (
     <main className="mx-auto max-w-2xl px-6 py-8">
       <div className="mb-6">
@@ -209,40 +227,68 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
               ({expenses.length} expense{expenses.length === 1 ? "" : "s"})
             </span>
           </summary>
-          <div className="mt-4 space-y-4">
-            {expenses.map((e) => (
-              <div key={e.id} className="border-t border-line pt-3 first:border-t-0 first:pt-0">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-medium">{e.description}</span>
-                  <span className="font-semibold">
-                    {sym}
-                    {Number(e.amount).toFixed(2)}
-                  </span>
-                </div>
-                <p className="text-xs text-muted">
-                  paid by {name(e.paid_by_member_id)} · split {e.expense_splits.length} way
-                  {e.expense_splits.length === 1 ? "" : "s"}
-                </p>
-                <ul className="mt-2 space-y-1 text-sm">
-                  {e.expense_splits.map((s) => (
-                    <li key={s.member_id} className="flex items-center justify-between gap-2">
-                      <span>
-                        {name(s.member_id)}
-                        {s.member_id === e.paid_by_member_id ? (
-                          <span className="ml-1.5 rounded bg-accent/40 px-1.5 py-0.5 text-[10px] font-medium text-primary-dark">
-                            paid
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="text-muted">
-                        {sym}
-                        {Number(s.share_amount).toFixed(2)}
-                      </span>
-                    </li>
+          <p className="mt-1 mb-3 text-xs text-muted">Each member&apos;s share of every expense.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm whitespace-nowrap">
+              <thead>
+                <tr className="border-b border-line text-xs tracking-wide text-muted uppercase">
+                  <th className="py-2 pr-3 text-left font-medium">Expense</th>
+                  <th className="py-2 pr-3 text-left font-medium">Paid by</th>
+                  <th className="py-2 pl-3 text-right font-medium">Total</th>
+                  {memberCols.map((m) => (
+                    <th key={m.id} className="py-2 pl-3 text-right font-medium">
+                      {m.name}
+                    </th>
                   ))}
-                </ul>
-              </div>
-            ))}
+                </tr>
+              </thead>
+              <tbody>
+                {expenses.map((e) => {
+                  const share = new Map(
+                    e.expense_splits.map((s) => [s.member_id, Number(s.share_amount)]),
+                  );
+                  return (
+                    <tr key={e.id} className="border-b border-line/60">
+                      <td className="py-2 pr-3 font-medium">{e.description}</td>
+                      <td className="py-2 pr-3 text-muted">{name(e.paid_by_member_id)}</td>
+                      <td className="py-2 pl-3 text-right font-semibold">{fmt(Number(e.amount))}</td>
+                      {memberCols.map((m) => (
+                        <td
+                          key={m.id}
+                          className={`py-2 pl-3 text-right ${share.get(m.id) ? "" : "text-muted/50"}`}
+                        >
+                          {fmt(share.get(m.id) ?? 0)}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot className="text-xs">
+                <tr className="border-t-2 border-line font-semibold">
+                  <td className="pt-2.5 pr-3 text-left tracking-wide text-muted uppercase" colSpan={2}>
+                    Paid
+                  </td>
+                  <td className="pt-2.5 pl-3 text-right">{fmt(grandTotal)}</td>
+                  {memberCols.map((m) => (
+                    <td key={m.id} className="pt-2.5 pl-3 text-right">
+                      {fmt(paidBy.get(m.id) ?? 0)}
+                    </td>
+                  ))}
+                </tr>
+                <tr className="font-semibold">
+                  <td className="pt-1 pr-3 text-left tracking-wide text-muted uppercase" colSpan={2}>
+                    Total share
+                  </td>
+                  <td className="pt-1 pl-3 text-right">{fmt(grandTotal)}</td>
+                  {memberCols.map((m) => (
+                    <td key={m.id} className="pt-1 pl-3 text-right">
+                      {fmt(shareBy.get(m.id) ?? 0)}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            </table>
           </div>
         </details>
       ) : null}
