@@ -19,6 +19,19 @@ export async function listGroups(): Promise<Group[]> {
   return (data ?? []) as Group[];
 }
 
+// Total spent per group, keyed by group id. One query — RLS already limits the
+// rows to the user's groups. ponytail: sums all visible expense rows in JS;
+// move to a DB view/RPC only if a user ever has enough expenses to feel it.
+export async function groupExpenseTotals(): Promise<Map<string, number>> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("expenses").select("group_id, amount");
+  const totals = new Map<string, number>();
+  for (const r of (data ?? []) as { group_id: string; amount: string | number }[]) {
+    totals.set(r.group_id, (totals.get(r.group_id) ?? 0) + Number(r.amount));
+  }
+  return totals;
+}
+
 export type GroupMemberView = {
   id: string;
   role: "admin" | "member";

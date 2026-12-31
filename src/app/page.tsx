@@ -1,14 +1,21 @@
 import Link from "next/link";
 import { signOut } from "@/app/(auth)/actions";
 import { createClient } from "@/lib/supabase/server";
-import { listGroups } from "@/server/db/groups";
+import { listGroups, groupExpenseTotals } from "@/server/db/groups";
+import { GroupsBrowser } from "@/features/groups/groups-browser";
 
 export default async function Home() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const groups = await listGroups();
+  const [groups, totals] = await Promise.all([listGroups(), groupExpenseTotals()]);
+  const groupCards = groups.map((g) => ({
+    id: g.id,
+    name: g.name,
+    total: totals.get(g.id) ?? 0,
+    createdAt: g.created_at,
+  }));
 
   return (
     <div className="min-h-screen">
@@ -44,30 +51,7 @@ export default async function Home() {
           </div>
         </div>
 
-        {groups.length === 0 ? (
-          <div className="card p-10 text-center text-muted">
-            No groups yet. Create your first one above.
-          </div>
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {groups.map((group) => (
-              <li key={group.id}>
-                <Link
-                  href={`/group/${group.id}`}
-                  className="card flex items-center gap-3 p-4 transition hover:shadow-md"
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/30 text-base font-bold text-primary-dark">
-                    {group.name.charAt(0).toUpperCase()}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{group.name}</span>
-                    <span className="text-xs text-muted">Open group →</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        <GroupsBrowser groups={groupCards} />
       </main>
     </div>
   );
