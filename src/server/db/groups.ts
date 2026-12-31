@@ -32,6 +32,21 @@ export async function groupExpenseTotals(): Promise<Map<string, number>> {
   return totals;
 }
 
+export type ExpenseRow = {
+  group_id: string;
+  category: string;
+  amount: string | number;
+  created_at: string;
+};
+
+// Every expense the user can see (RLS limits to their groups) — for the overall
+// analytics page. One query; aggregation happens in JS.
+export async function listExpenseRows(): Promise<ExpenseRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("expenses").select("group_id, category, amount, created_at");
+  return (data ?? []) as ExpenseRow[];
+}
+
 export type GroupMemberView = {
   id: string;
   role: "admin" | "member";

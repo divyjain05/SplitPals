@@ -48,6 +48,9 @@ export default async function Home() {
             <Link href="/members" className="btn-ghost">
               All members
             </Link>
+            <Link href="/analytics" className="btn-ghost">
+              Analytics
+            </Link>
           </div>
         </div>
 

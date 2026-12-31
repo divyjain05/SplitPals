@@ -47,7 +47,12 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         <Link href="/" className="text-sm text-muted transition hover:text-ink">
           ← All groups
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">{group.name}</h1>
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">{group.name}</h1>
+          <Link href={`/group/${group.id}/analytics`} className="btn-ghost shrink-0">
+            Analytics
+          </Link>
+        </div>
       </div>
 
       <section className="card mb-6 p-5">
