@@ -204,6 +204,52 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         )}
       </section>
 
+      {expenses.length > 0 ? (
+        <details className="card mb-6 p-5">
+          <summary className="cursor-pointer text-base font-semibold marker:text-muted">
+            How it&apos;s distributed
+            <span className="ml-2 text-xs font-normal text-muted">
+              ({expenses.length} expense{expenses.length === 1 ? "" : "s"})
+            </span>
+          </summary>
+          <div className="mt-4 space-y-4">
+            {expenses.map((e) => (
+              <div key={e.id} className="border-t border-line pt-3 first:border-t-0 first:pt-0">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium">{e.description}</span>
+                  <span className="font-semibold">
+                    {sym}
+                    {Number(e.amount).toFixed(2)}
+                  </span>
+                </div>
+                <p className="text-xs text-muted">
+                  paid by {name(e.paid_by_member_id)} · split {e.expense_splits.length} way
+                  {e.expense_splits.length === 1 ? "" : "s"}
+                </p>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {e.expense_splits.map((s) => (
+                    <li key={s.member_id} className="flex items-center justify-between gap-2">
+                      <span>
+                        {name(s.member_id)}
+                        {s.member_id === e.paid_by_member_id ? (
+                          <span className="ml-1.5 rounded bg-accent/40 px-1.5 py-0.5 text-[10px] font-medium text-primary-dark">
+                            paid
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="text-muted">
+                        {sym}
+                        {Number(s.share_amount).toFixed(2)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </details>
+      ) : null}
+
       <section className="card p-5">
         <h2 className="mb-3 text-base font-semibold">Activity</h2>
         {activity.length === 0 ? (
