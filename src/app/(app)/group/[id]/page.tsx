@@ -5,6 +5,7 @@ import { getGroupDetail } from "@/server/db/groups";
 import { MembersCanEditToggle } from "@/features/groups/members-can-edit-toggle";
 import { ExpenseForm } from "@/features/expenses/expense-form";
 import { ExpenseRow } from "@/features/expenses/expense-row";
+import { SettlementsList } from "@/features/groups/settlements-list";
 import { DangerAction } from "@/components/ui/danger-action";
 import { removeMember } from "@/server/actions/groups";
 import { getUserPrefs } from "@/server/db/profile";
@@ -185,19 +186,15 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                 <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
                   Suggested settlements
                 </h3>
-                <ul className="space-y-1.5 text-sm">
-                  {transfers.map((t) => (
-                    <li key={`${t.from}-${t.to}`} className="flex items-center gap-2">
-                      <span>{name(t.from)}</span>
-                      <span className="text-muted">→</span>
-                      <span>{name(t.to)}</span>
-                      <span className="ml-auto font-semibold text-primary-dark">
-                        {sym}
-                        {t.amount.toFixed(2)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <SettlementsList
+                  sym={sym}
+                  settlements={transfers.map((t) => ({
+                    key: `${t.from}-${t.to}`,
+                    from: name(t.from),
+                    to: name(t.to),
+                    amount: t.amount,
+                  }))}
+                />
               </div>
             ) : null}
           </>
