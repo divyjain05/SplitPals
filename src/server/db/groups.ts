@@ -18,3 +18,42 @@ export async function listGroups(): Promise<Group[]> {
   if (error) throw new Error(error.message);
   return (data ?? []) as Group[];
 }
+
+export type GroupMemberView = {
+  id: string;
+  role: "admin" | "member";
+  can_edit: boolean;
+  contact: {
+    id: string;
+    name: string;
+    email: string | null;
+    linked_profile_id: string | null;
+  };
+};
+
+// One group plus its members (with the contact behind each). Returns null when
+// the group doesn't exist or RLS hides it (not a member) — the page 404s then.
+export async function getGroupDetail(
+  groupId: string,
+): Promise<{ group: Group; members: GroupMemberView[] } | null> {
+  const supabase = await createClient();
+
+  const { data: group, error } = await supabase
+    .from("groups")
+    .select("id, name, admin_id, members_can_edit, created_at")
+    .eq("id", groupId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!group) return null;
+
+  const { data: members } = await supabase
+    .from("group_members")
+    .select("id, role, can_edit, contact:contacts(id, name, email, linked_profile_id)")
+    .eq("group_id", groupId)
+    .order("created_at");
+
+  return {
+    group: group as Group,
+    members: (members ?? []) as unknown as GroupMemberView[],
+  };
+}
