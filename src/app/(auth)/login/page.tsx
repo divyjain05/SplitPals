@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { login } from "@/app/(auth)/actions";
+import { Logo } from "@/components/brand/logo";
 
 export default async function LoginPage({
   searchParams,
@@ -12,9 +13,7 @@ export default async function LoginPage({
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="card w-full max-w-sm p-8">
         <div className="mb-6 text-center">
-          <span className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary font-bold text-white">
-            S
-          </span>
+          <Logo className="mx-auto mb-3 block h-11 w-11" />
           <h1 className="text-xl font-bold">Welcome back</h1>
           <p className="mt-1 text-sm text-muted">Log in to SplitPals</p>
         </div>

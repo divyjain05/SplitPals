@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listGroups, groupExpenseTotals } from "@/server/db/groups";
 import { getUserCurrency } from "@/server/db/profile";
 import { GroupsBrowser } from "@/features/groups/groups-browser";
+import { Logo } from "@/components/brand/logo";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -26,9 +27,7 @@ export default async function Home() {
       <header className="sticky top-0 z-10 border-b border-line bg-surface/80 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-3">
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-sm font-bold text-white">
-              S
-            </span>
+            <Logo className="h-8 w-8" />
             <span className="text-lg font-bold">SplitPals</span>
           </div>
           <Link href="/groups/new" className="btn-primary">
