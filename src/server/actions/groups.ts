@@ -228,6 +228,29 @@ export async function removeMember(
   return { ok: true };
 }
 
+export async function deleteGroup(groupId: string): Promise<{ ok?: boolean; error?: string }> {
+  const supabase = await createClient();
+
+  // Admin-only. Gate here with the reliable RPC (auth.uid() from the token) so a
+  // non-admin editor can't wipe expenses via this action — RLS would block the
+  // group delete but still let can_edit members delete the expenses below.
+  const { data: isAdmin, error: adminErr } = await supabase.rpc("is_group_admin", { gid: groupId });
+  if (adminErr) return { error: adminErr.message };
+  if (!isAdmin) return { error: "Only the group admin can delete this group." };
+
+  // Delete expenses first (cascades splits). Doing it before the group avoids the
+  // expenses.paid_by_member_id → group_members ON DELETE RESTRICT firing mid-cascade.
+  const { error: exErr } = await supabase.from("expenses").delete().eq("group_id", groupId);
+  if (exErr) return { error: exErr.message };
+
+  // Group delete cascades group_members + activity_logs.
+  const { error } = await supabase.from("groups").delete().eq("id", groupId);
+  if (error) return { error: error.message };
+
+  revalidatePath("/");
+  return { ok: true };
+}
+
 // ponytail: steps 3+4 aren't one transaction — a failure after the group insert
 // leaves an empty group the admin can delete. Wrap in a Postgres RPC only if
 // partial creation becomes a real problem.

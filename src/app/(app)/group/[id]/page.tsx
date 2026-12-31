@@ -6,6 +6,7 @@ import { MembersCanEditToggle } from "@/features/groups/members-can-edit-toggle"
 import { ExpenseForm } from "@/features/expenses/expense-form";
 import { ExpenseRow } from "@/features/expenses/expense-row";
 import { SettlementsList } from "@/features/groups/settlements-list";
+import { DeleteGroupButton } from "@/features/groups/delete-group-button";
 import { DangerAction } from "@/components/ui/danger-action";
 import { removeMember } from "@/server/actions/groups";
 import { getUserPrefs } from "@/server/db/profile";
@@ -318,6 +319,18 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           </ul>
         )}
       </section>
+
+      {isAdmin ? (
+        <section className="mt-6 rounded-xl border border-red-200 bg-red-50/50 p-5">
+          <h2 className="text-base font-semibold text-red-700">Danger zone</h2>
+          <div className="mt-3 flex items-center justify-between gap-4">
+            <p className="text-sm text-muted">
+              Delete this group and all of its expenses. This can&apos;t be undone.
+            </p>
+            <DeleteGroupButton groupId={group.id} groupName={group.name} />
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }
