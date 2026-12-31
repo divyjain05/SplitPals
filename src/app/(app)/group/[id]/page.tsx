@@ -3,19 +3,16 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getGroupDetail } from "@/server/db/groups";
 import { MembersCanEditToggle } from "@/features/groups/members-can-edit-toggle";
-import { AddExpenseForm } from "@/features/expenses/add-expense-form";
+import { ExpenseForm } from "@/features/expenses/expense-form";
+import { ExpenseRow } from "@/features/expenses/expense-row";
 import { DangerAction } from "@/components/ui/danger-action";
 import { removeMember } from "@/server/actions/groups";
-import { deleteExpense } from "@/server/actions/expenses";
 
 function status(c: { email: string | null; linked_profile_id: string | null }) {
   if (c.linked_profile_id) return { label: "Active", cls: "bg-green-100 text-green-700" };
   if (c.email) return { label: "Invited", cls: "bg-amber-100 text-amber-700" };
   return { label: "Ghost", cls: "bg-gray-100 text-gray-600" };
 }
-
-// ponytail: single currency (INR) per flow.md; revisit if multi-currency lands.
-const money = (v: string | number) => "₹" + Number(v).toFixed(2);
 
 export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,6 +30,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const myMembership = members.find((m) => !!user && m.contact.linked_profile_id === user.id);
   const defaultPayerId = myMembership?.id ?? members[0]?.id ?? "";
   const memberName = new Map(members.map((m) => [m.id, m.contact.name]));
+  const memberOptions = members.map((m) => ({ id: m.id, name: m.contact.name }));
 
   return (
     <main className="mx-auto max-w-2xl p-6">
@@ -102,9 +100,9 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
 
         {canEdit ? (
           <div className="mb-4">
-            <AddExpenseForm
+            <ExpenseForm
               groupId={group.id}
-              members={members.map((m) => ({ id: m.id, name: m.contact.name }))}
+              members={memberOptions}
               defaultPayerId={defaultPayerId}
             />
           </div>
@@ -117,26 +115,21 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         ) : (
           <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
             {expenses.map((e) => (
-              <li key={e.id} className="p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium">{e.description}</span>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="font-semibold">{money(e.amount)}</span>
-                    {canEdit ? (
-                      <DangerAction
-                        action={deleteExpense.bind(null, e.id)}
-                        confirm={`Delete "${e.description}"?`}
-                        label="Delete"
-                        pendingLabel="Deleting…"
-                      />
-                    ) : null}
-                  </div>
-                </div>
-                <div className="text-sm text-gray-500">
-                  {e.category} · paid by {memberName.get(e.paid_by_member_id) ?? "—"} · split among{" "}
-                  {e.expense_splits.length}
-                </div>
-              </li>
+              <ExpenseRow
+                key={e.id}
+                groupId={group.id}
+                members={memberOptions}
+                canEdit={canEdit}
+                payerName={memberName.get(e.paid_by_member_id) ?? "—"}
+                expense={{
+                  id: e.id,
+                  description: e.description,
+                  amount: Number(e.amount),
+                  category: e.category,
+                  paidByMemberId: e.paid_by_member_id,
+                  splitMemberIds: e.expense_splits.map((s) => s.member_id),
+                }}
+              />
             ))}
           </ul>
         )}
