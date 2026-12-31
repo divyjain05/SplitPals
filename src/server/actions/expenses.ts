@@ -74,3 +74,31 @@ export async function addExpense(input: AddExpenseInput): Promise<ExpenseResult>
   revalidatePath(`/group/${input.groupId}`);
   return { ok: true };
 }
+
+// flow.md step 15. Group is derived from the expense (read under RLS), so a
+// forged groupId can't be used to delete another group's expense. Splits
+// cascade via the expense_splits FK. RLS (expenses_delete) is the hard guard.
+export async function deleteExpense(expenseId: string): Promise<ExpenseResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "You are not signed in." };
+
+  const { data: exp } = await supabase
+    .from("expenses")
+    .select("group_id")
+    .eq("id", expenseId)
+    .maybeSingle();
+  if (!exp) return { error: "Expense not found." };
+  const groupId = (exp as { group_id: string }).group_id;
+
+  const { data: editable } = await supabase.rpc("can_edit_group", { gid: groupId });
+  if (!editable) return { error: "You don't have permission to delete expenses here." };
+
+  const { error } = await supabase.from("expenses").delete().eq("id", expenseId);
+  if (error) return { error: error.message };
+
+  revalidatePath(`/group/${groupId}`);
+  return { ok: true };
+}
