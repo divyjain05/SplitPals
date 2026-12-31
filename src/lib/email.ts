@@ -46,7 +46,12 @@ export async function sendGroupAddEmail(opts: GroupAddEmail): Promise<void> {
     return;
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  // NEXT_PUBLIC_APP_URL wins (set it to a custom domain). On Vercel, fall back
+  // to the auto-provided production domain so email links are never localhost
+  // even when the var is unset — avoids the deploy-copy-url-redeploy dance.
+  const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL || (vercelUrl ? `https://${vercelUrl}` : "");
   const from = process.env.EMAIL_FROM || `SplitPals <${process.env.GMAIL_USER}>`;
   const name = esc(opts.name);
   const groupName = esc(opts.groupName);
