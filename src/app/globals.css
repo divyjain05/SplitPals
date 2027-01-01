@@ -6,9 +6,9 @@
   --color-primary-dark: #008080;
   --color-accent: #a2ded0;
   --color-ink: #2c3e50;
-  --color-muted: #64748b;
-  --color-line: #e6ecec;
-  --color-canvas: #f5f8f7;
+  --color-muted: #666666;
+  --color-line: #eeeeee;
+  --color-canvas: #f8f8f8;
   --color-surface: #ffffff;
 }
 

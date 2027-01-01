@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { ArrowLeft, Wallet, TrendingUp, BarChart3, PieChart, Users, Clock } from "lucide-react";
 import { listGroups, listExpenseRows } from "@/server/db/groups";
 import { getUserCurrency } from "@/server/db/profile";
 import { symbolFor } from "@/lib/currency";
-import { StatTile, BarList, type BarItem } from "@/features/analytics/analytics-ui";
+import { HeroCard, StatCard, PanelCard } from "@/features/analytics/analytics-ui";
+import { MonthlyBars, Donut } from "@/features/analytics/charts";
 
 const p = (v: string | number) => Math.round(Number(v) * 100);
 
@@ -19,12 +21,8 @@ export default async function AnalyticsPage() {
 
   const grand = rows.reduce((t, r) => t + p(r.amount), 0);
 
-  const byCat = new Map<string, number>();
   const byGroup = new Map<string, number>();
-  for (const r of rows) {
-    byCat.set(r.category, (byCat.get(r.category) ?? 0) + p(r.amount));
-    byGroup.set(r.group_id, (byGroup.get(r.group_id) ?? 0) + p(r.amount));
-  }
+  for (const r of rows) byGroup.set(r.group_id, (byGroup.get(r.group_id) ?? 0) + p(r.amount));
 
   // Last 6 months, oldest → newest.
   const now = new Date();
@@ -42,57 +40,103 @@ export default async function AnalyticsPage() {
     if (monthTotals.has(key)) monthTotals.set(key, (monthTotals.get(key) ?? 0) + p(r.amount));
   }
 
-  const catItems: BarItem[] = [...byCat.entries()]
-    .map(([label, value]) => ({ label, value }))
+  const groupSpending = [...byGroup.entries()]
+    .map(([id, paise]) => ({ id, name: groupName.get(id) ?? "—", value: paise }))
     .sort((a, b) => b.value - a.value);
-  const groupItems: BarItem[] = [...byGroup.entries()]
-    .map(([id, value]) => ({ label: groupName.get(id) ?? "—", value }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 8);
-  const monthItems: BarItem[] = months.map((m) => ({
-    label: m.label,
-    value: monthTotals.get(m.key) ?? 0,
+
+  const monthlyData = months.map((m) => ({
+    name: m.label,
+    amount: Math.round((monthTotals.get(m.key) ?? 0) / 100),
   }));
+  const donutData = groupSpending.slice(0, 5).map((g) => ({ name: g.name, value: g.value / 100 }));
+
+  const recent = [...rows]
+    .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+    .slice(0, 6);
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-8">
-      <div className="mb-6">
-        <Link href="/" className="text-sm text-muted transition hover:text-ink">
-          ← Home
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold">Analytics</h1>
-        <p className="mt-1 text-sm text-muted">Across all your groups</p>
-      </div>
-
-      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatTile label="Total spent" value={money(grand)} />
-        <StatTile label="Groups" value={String(groups.length)} />
-        <StatTile label="Expenses" value={String(rows.length)} />
-        <StatTile
-          label="Avg / expense"
-          value={money(rows.length ? Math.round(grand / rows.length) : 0)}
-        />
-      </div>
+    <main className="mx-auto max-w-5xl px-5 py-8">
+      <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted transition hover:text-ink">
+        <ArrowLeft className="h-4 w-4" /> Home
+      </Link>
+      <h1 className="mt-2 mb-8 text-3xl font-bold">Analytics Overview</h1>
 
       {rows.length === 0 ? (
         <div className="card p-10 text-center text-muted">
           No expenses yet — add some in a group and your analytics will appear here.
         </div>
       ) : (
-        <div className="space-y-6">
-          <section className="card p-5">
-            <h2 className="mb-4 text-base font-semibold">Spending by category</h2>
-            <BarList items={catItems} format={money} />
-          </section>
+        <div className="space-y-8">
+          {/* Summary cards */}
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <HeroCard
+              label="Total lifetime spending"
+              value={money(grand)}
+              hint={`${rows.length} expense${rows.length === 1 ? "" : "s"} across ${groups.length} group${groups.length === 1 ? "" : "s"}`}
+              icon={<Wallet className="h-6 w-6" />}
+            />
+            <StatCard
+              label="Top spending group"
+              value={groupSpending[0]?.name ?? "—"}
+              hint={groupSpending[0] ? money(groupSpending[0].value) : undefined}
+              icon={<TrendingUp className="h-6 w-6" />}
+            />
+          </div>
 
-          <section className="card p-5">
-            <h2 className="mb-4 text-base font-semibold">Spending by group</h2>
-            <BarList items={groupItems} format={money} />
-          </section>
+          {/* Charts */}
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+            <PanelCard title="Monthly spending (last 6 months)" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
+              <MonthlyBars data={monthlyData} sym={sym} />
+            </PanelCard>
+            <PanelCard title="Spending by group (top 5)" icon={<PieChart className="h-5 w-5 text-primary-dark" />}>
+              <Donut data={donutData} sym={sym} />
+            </PanelCard>
+          </div>
 
-          <section className="card p-5">
-            <h2 className="mb-4 text-base font-semibold">Last 6 months</h2>
-            <BarList items={monthItems} format={money} />
+          {/* Per-group cards */}
+          <div>
+            <h3 className="mb-4 text-lg font-bold">Group analytics</h3>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {groupSpending.map((g) => (
+                <Link
+                  key={g.id}
+                  href={`/group/${g.id}/analytics`}
+                  className="card group p-6 transition hover:shadow-md"
+                >
+                  <div className="mb-4 flex items-start justify-between">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/30 text-primary transition group-hover:bg-accent/50">
+                      <Users className="h-6 w-6" />
+                    </span>
+                    <TrendingUp className="h-5 w-5 text-line transition group-hover:text-primary" />
+                  </div>
+                  <h4 className="mb-1 text-lg font-bold">{g.name}</h4>
+                  <p className="text-sm text-muted">
+                    Total spent: <span className="font-semibold text-ink">{money(g.value)}</span>
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Recent activity */}
+          <section className="card overflow-hidden">
+            <h3 className="flex items-center gap-2 border-b border-line p-5 text-lg font-bold">
+              <Clock className="h-5 w-5 text-primary" /> Recent activity
+            </h3>
+            <ul className="divide-y divide-line">
+              {recent.map((r, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 p-4 transition hover:bg-canvas">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{r.description}</p>
+                    <p className="text-xs text-muted">
+                      {new Date(r.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })} ·{" "}
+                      {groupName.get(r.group_id) ?? "—"}
+                    </p>
+                  </div>
+                  <p className="shrink-0 font-bold">{money(p(r.amount))}</p>
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
       )}

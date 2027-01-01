@@ -34,6 +34,7 @@ export async function groupExpenseTotals(): Promise<Map<string, number>> {
 
 export type ExpenseRow = {
   group_id: string;
+  description: string;
   category: string;
   amount: string | number;
   created_at: string;
@@ -43,7 +44,9 @@ export type ExpenseRow = {
 // analytics page. One query; aggregation happens in JS.
 export async function listExpenseRows(): Promise<ExpenseRow[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("expenses").select("group_id, category, amount, created_at");
+  const { data } = await supabase
+    .from("expenses")
+    .select("group_id, description, category, amount, created_at");
   return (data ?? []) as ExpenseRow[];
 }
 
