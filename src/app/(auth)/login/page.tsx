@@ -5,9 +5,9 @@ import { Logo } from "@/components/brand/logo";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, reset } = await searchParams;
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
@@ -17,6 +17,11 @@ export default async function LoginPage({
           <h1 className="text-xl font-bold">Welcome back</h1>
           <p className="mt-1 text-sm text-muted">Log in to SplitPals</p>
         </div>
+        {reset ? (
+          <div className="mb-4 rounded-xl border border-line bg-canvas p-3 text-center text-sm text-primary-dark">
+            Password updated — log in with your new password.
+          </div>
+        ) : null}
         <form action={login} className="space-y-4">
           <div>
             <label htmlFor="email" className="label">
@@ -25,9 +30,17 @@ export default async function LoginPage({
             <input id="email" name="email" type="email" required autoComplete="email" className="field" />
           </div>
           <div>
-            <label htmlFor="password" className="label">
-              Password
-            </label>
+            <div className="mb-1 flex items-baseline justify-between">
+              <label htmlFor="password" className="label mb-0">
+                Password
+              </label>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-medium text-primary-dark hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <input
               id="password"
               name="password"

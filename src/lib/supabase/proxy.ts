@@ -3,7 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { fetchWithRetry } from "@/lib/fetch-retry";
 
 // Paths reachable without a session.
-const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/api/health"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/auth",
+  "/api/health",
+];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));

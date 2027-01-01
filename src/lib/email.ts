@@ -76,3 +76,28 @@ export async function sendGroupAddEmail(opts: GroupAddEmail): Promise<void> {
     console.error("[email] Gmail send failed", err);
   }
 }
+
+// Password reset link, sent via our own Gmail SMTP (Supabase Auth SMTP isn't
+// configured). Best-effort like the rest of this module — logs, never throws.
+export async function sendPasswordResetEmail(opts: { to: string; link: string }): Promise<void> {
+  const tx = getTransport();
+  if (!tx) {
+    console.warn(`[email] skipped (no GMAIL creds): password reset for ${opts.to}`);
+    return;
+  }
+  const from = process.env.EMAIL_FROM || `SplitPals <${process.env.GMAIL_USER}>`;
+  const href = opts.link.replace(/&/g, "&amp;"); // valid in an HTML attribute
+  try {
+    await tx.sendMail({
+      from,
+      to: opts.to,
+      subject: "Reset your SplitPals password",
+      html: `<p>Hi,</p>
+<p>We received a request to reset your SplitPals password. Click below to choose a new one — the link can be used once and expires shortly.</p>
+<p><a href="${href}">Reset your password</a></p>
+<p>If you didn't request this, you can safely ignore this email.</p>`,
+    });
+  } catch (err) {
+    console.error("[email] password reset send failed", err);
+  }
+}
