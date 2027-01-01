@@ -42,8 +42,8 @@ export default async function Home() {
       <header className="sticky top-0 z-10 border-b border-line bg-surface/80 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-3">
           <div className="flex items-center gap-2">
-            <Logo className="h-8 w-8" />
-            <span className="text-lg font-bold">SplitPals</span>
+            <Logo className="h-10 w-10" />
+            <span className="text-2xl font-bold">SplitPals</span>
           </div>
           <Link href="/groups/new" className="btn-primary">
             Create group
