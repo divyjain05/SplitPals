@@ -12,18 +12,21 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/";
+  // Provider/verify failures come back here as ?error=...&error_description=...
+  const providerError = searchParams.get("error_description") || searchParams.get("error");
 
   const supabase = await createClient();
 
-  if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
-  } else if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+  if (!providerError) {
+    if (tokenHash && type) {
+      const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+      if (!error) return NextResponse.redirect(`${origin}${next}`);
+    } else if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (!error) return NextResponse.redirect(`${origin}${next}`);
+    }
   }
 
-  return NextResponse.redirect(
-    `${origin}/login?error=${encodeURIComponent("That reset link is invalid or has expired.")}`,
-  );
+  const msg = providerError || "That sign-in link is invalid or has expired.";
+  return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(msg)}`);
 }

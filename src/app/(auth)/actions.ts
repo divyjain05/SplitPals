@@ -30,6 +30,20 @@ export async function signup(formData: FormData) {
   redirect("/");
 }
 
+export async function signInWithGoogle() {
+  const supabase = await createClient();
+  const h = await headers();
+  const origin = h.get("origin") ?? `https://${h.get("host")}`;
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${origin}/auth/callback?next=/` },
+  });
+  if (error) redirect(`/login?error=${encodeURIComponent(error.message)}`);
+  // Server-side signInWithOAuth returns the provider URL (and sets the PKCE
+  // verifier cookie); send the user there to continue with Google.
+  redirect(data.url);
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

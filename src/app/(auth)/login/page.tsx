@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { login } from "@/app/(auth)/actions";
 import { Logo } from "@/components/brand/logo";
+import { GoogleButton } from "@/features/auth/google-button";
 
 export default async function LoginPage({
   searchParams,
@@ -22,6 +23,12 @@ export default async function LoginPage({
             Password updated — log in with your new password.
           </div>
         ) : null}
+
+        <GoogleButton label="Log in with Google" />
+        <div className="my-5 flex items-center gap-3 text-xs text-muted">
+          <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
+        </div>
+
         <form action={login} className="space-y-4">
           <div>
             <label htmlFor="email" className="label">
